@@ -19,11 +19,12 @@ export function useGoal() {
   const pokedex = (binders.data ?? []).filter((binder) => binder.kind === "pokedex");
   const active = pokedex.filter((binder) => !binder.finished_on);
 
-  // The regions of the region binders (no type or class), being collected or
-  // finished, for the Pokédex's region cards and the regions left to pick.
+  // The regions of the main Pokédex's binders (no type or class, and not a
+  // Pokédex of their own like a master binder), being collected or finished:
+  // the regions left to pick for it.
   const regionRanges = (finished: boolean): Range[] =>
     pokedex
-      .filter((binder) => !binder.pokemon_type && !binder.pokemon_class)
+      .filter((binder) => !binder.pokemon_type && !binder.pokemon_class && !binder.pokedex_name)
       .filter((binder) => Boolean(binder.finished_on) === finished)
       .map((binder) => ({ first: binder.first_pokemon_id!, last: binder.last_pokemon_id! }));
   const ranges = regionRanges(false);
@@ -51,8 +52,8 @@ export function useGoal() {
     inGoal: (pokemonId: number) => goal.has(pokemonId),
     // One of those pockets is empty.
     needed: (pokemonId: number) => needed.has(pokemonId),
-    // The regions being collected, the finished ones, and the rest (which a
-    // new region binder can take).
+    // The main Pokédex's regions being collected, the finished ones, and the
+    // rest (which a new region binder can take).
     regions,
     finished,
     others: REGIONS.filter((region) => !regions.includes(region) && !finished.includes(region)),

@@ -78,6 +78,8 @@ rpc.post("/add_pokedex_binders", async (c) => {
       pages: value.page_count == null ? null : integer(value.page_count, `binders[${index}].page_count`),
       type: optionalText(value.pokemon_type, `binders[${index}].pokemon_type`),
       pokemonClass: optionalText(value.pokemon_class, `binders[${index}].pokemon_class`),
+      // A Pokédex of its own (a master binder), apart from the main one.
+      pokedexName: optionalText(value.pokedex_name, `binders[${index}].pokedex_name`),
       // Each region on a fresh page, unless said otherwise.
       regionPages: value.region_pages === false ? 0 : 1,
     };
@@ -87,13 +89,16 @@ rpc.post("/add_pokedex_binders", async (c) => {
   transaction(db, () => {
     const insert = db.prepare(
       `insert into binders (name, kind, first_pokemon_id, last_pokemon_id, pockets_per_page, page_count,
-         pokemon_type, pokemon_class, region_pages)
-       values (?, 'pokedex', ?, ?, ?, ?, ?, ?, ?)`,
+         pokemon_type, pokemon_class, pokedex_name, region_pages)
+       values (?, 'pokedex', ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const row of rows) {
-      const { name, first, last, pockets, pages, type, pokemonClass, regionPages } = row;
+      const { name, first, last, pockets, pages, type, pokemonClass, pokedexName, regionPages } = row;
       ids.push(
-        Number(insert.run(name, first, last, pockets, pages, type, pokemonClass, regionPages).lastInsertRowid),
+        Number(
+          insert.run(name, first, last, pockets, pages, type, pokemonClass, pokedexName, regionPages)
+            .lastInsertRowid,
+        ),
       );
     }
   });

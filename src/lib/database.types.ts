@@ -27,6 +27,7 @@ export type Database = {
           pokemon_type: string | null;
           pokemon_class: string | null;
           region_pages: boolean;
+          pokedex_name: string | null;
         };
         Insert: {
           id?: never;
@@ -42,6 +43,7 @@ export type Database = {
           pokemon_type?: string | null;
           pokemon_class?: string | null;
           region_pages?: boolean;
+          pokedex_name?: string | null;
         };
         Update: {
           id?: never;
@@ -57,6 +59,7 @@ export type Database = {
           pokemon_type?: string | null;
           pokemon_class?: string | null;
           region_pages?: boolean;
+          pokedex_name?: string | null;
         };
       };
       card_sets: {
@@ -397,6 +400,7 @@ export type Database = {
           last_pokemon_id: number | null;
           pokemon_type: string | null;
           pokemon_class: string | null;
+          pokedex_name: string | null;
           region_pages: boolean | null;
           finished_on: string | null;
           created_at: string | null;

@@ -301,6 +301,12 @@ Then start the app again.
   needs to move.
 - **Free binders** are for duplicates and extras. Each card goes in the
   next empty pocket.
+- **A master binder** (Binders → Collect something new → Every Pokémon)
+  keeps a pocket for every Pokémon next to the Pokédex you're collecting,
+  say a child's Kanto & Johto. It needs a card of its own for each: the
+  first Pikachu you log goes in Kanto & Johto, the next one in the master
+  binder. The Pokédex page then has a card for each, with its own count
+  and colors, and each phone remembers the one it showed last.
 - **Adding a card:** find its Pokémon (or its set), tap the card you have
   among all the cards ever printed, and fill in the details. The form says
   which binder and pocket the card goes in, and you can change it.

@@ -9,7 +9,7 @@ import {
   type CardSet,
 } from "@/hooks/queries";
 import { useCurrency } from "@/hooks/useCurrency";
-import { useGoal } from "@/features/pokedex/hooks";
+import { usePokedexes } from "@/features/pokedex/hooks";
 import { hasPackOdds, packValue } from "@/features/sets/odds";
 import type { Offer } from "@/features/packs/budget";
 import { AmountInput } from "@/features/packs/components";
@@ -18,14 +18,17 @@ import { PackAnswer, PackRow } from "./components";
 import styles from "./PackPicker.module.scss";
 
 // Which pack to buy: pick the packs on offer (at a shop, an expo, online) and
-// see which gives the most Pokémon you still need, the goal's, for its price.
+// see which gives the most Pokémon you still need for its price: the ones of
+// the Pokédex picked, as on the Pokédex page (a child's Kanto & Johto, or the
+// master binder beside it).
 // The answer comes first (what to buy with a budget, or the best pick), then
 // the packs ranked, two lines each, the rest on a tap. The list lives in the
 // link (usePackList).
 const PackPickerPage: React.FC = () => {
   const sets = useSets();
   const pokedex = usePokedex();
-  const goal = useGoal();
+  const pokedexes = usePokedexes();
+  const scope = pokedexes.shown;
   const purchaseItems = usePurchaseItems();
   const money = useCurrency();
   const list = usePackList();
@@ -43,13 +46,15 @@ const PackPickerPage: React.FC = () => {
     <PageHeader
       headline="Which pack?"
       desc={
-        goal.isCollecting
-          ? `The packs on offer, by the Pokémon you still need for ${goal.label}`
+        scope
+          ? `The packs on offer, by the Pokémon you still need for ${scope.label}`
           : "The packs on offer, by the Pokémon you still need"
       }
     />
   );
-  const loading = [sets, pokedex, goal, purchaseItems, money].some((query) => query.isLoading);
+  const loading = [sets, pokedex, pokedexes, purchaseItems, money].some(
+    (query) => query.isLoading,
+  );
   if (loading) {
     return (
       <PageLayout>
@@ -58,7 +63,7 @@ const PackPickerPage: React.FC = () => {
       </PageLayout>
     );
   }
-  const error = sets.error ?? pokedex.error ?? goal.error;
+  const error = sets.error ?? pokedex.error ?? pokedexes.error;
   if (error) {
     return (
       <PageLayout>
@@ -67,7 +72,7 @@ const PackPickerPage: React.FC = () => {
       </PageLayout>
     );
   }
-  if (!goal.isCollecting) {
+  if (!scope) {
     return (
       <PageLayout>
         {header}
@@ -76,10 +81,9 @@ const PackPickerPage: React.FC = () => {
     );
   }
 
-  // The Pokémon you need: an empty pocket for it in a binder being
-  // collected.
+  // The Pokémon you need: an empty pocket for it in the Pokédex picked.
   const pokemon = new Map((pokedex.data ?? []).map((entry) => [entry.id!, entry]));
-  const needed = goal.needed;
+  const needed = (pokemonId: number) => scope.keeps(pokemonId) && !scope.filled(pokemonId);
   const pokemonName = (pokemonId: number) => pokemon.get(pokemonId)?.name ?? `#${pokemonId}`;
 
   // What you last paid for a pack of the set, to start its price at.
@@ -125,6 +129,22 @@ const PackPickerPage: React.FC = () => {
     <PageLayout>
       {header}
       <Flex direction="column" gap="4">
+        {pokedexes.scopes.length > 1 && (
+          <Field label="For">
+            <Select
+              value={String(scope.id)}
+              onValueChange={(id) => {
+                const picked = pokedexes.scopes.find((candidate) => String(candidate.id) === id);
+                if (picked) pokedexes.show(picked);
+              }}
+              items={pokedexes.scopes.map((candidate) => ({
+                value: String(candidate.id),
+                label: `${candidate.label} (${candidate.total - candidate.caught} needed)`,
+              }))}
+              required
+            />
+          </Field>
+        )}
         <Grid columns="minmax(0, 1fr) 7rem" gap="3" align="end">
           <Field label="Packs they have">
             <Select
@@ -193,6 +213,13 @@ const PackPickerPage: React.FC = () => {
             ones it likely gave would come again.
           </p>
           <p>Prices start at what you last paid for a pack of the set, on the Spending page.</p>
+          {pokedexes.scopes.length > 1 && (
+            <p>
+              With more than one Pokédex (a master binder beside Kanto &amp; Johto), it counts the
+              Pokémon the one picked under For still needs. It&apos;s the one the Pokédex page
+              shows: picking it in either place picks it in both, on this device.
+            </p>
+          )}
         </details>
       </Flex>
     </PageLayout>

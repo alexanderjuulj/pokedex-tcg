@@ -344,6 +344,9 @@ export type PokedexBinderPlan = {
   // that are of it.
   pokemon_type?: string | null;
   pokemon_class?: string | null;
+  // A Pokédex of its own, counted apart from the main one: a master binder
+  // beside Kanto & Johto. Binders sharing it are one Pokédex.
+  pokedex_name?: string | null;
   // Each region on a fresh page (the default).
   region_pages?: boolean;
 };
