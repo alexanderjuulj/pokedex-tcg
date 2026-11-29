@@ -24,6 +24,7 @@ export type CatalogCard = Tables<"pokemon_catalog_cards">;
 // A set, with how many Pokémon of the goal (what the Pokédex binders cover)
 // it holds and how many of those are still missing.
 export type CardSet = Tables<"set_overview">;
+export type SetPokedexCount = Tables<"set_pokedex_counts">;
 // A virtual binder, with how many cards it holds.
 export type Binder = Tables<"binder_overview">;
 // A Pokédex binder's pocket for one Pokémon, with the card filling it (none:
@@ -114,6 +115,15 @@ export function useSets() {
   return useQuery({
     queryKey: ["set_overview"],
     queryFn: () => api.list("set_overview", { order: ["-released_on", "name"] }),
+  });
+}
+
+// Per set and Pokédex being collected, its Pokémon there and the ones you
+// need: a few hundred rows, for the Pokédex picked (usePokedexSets).
+export function useSetPokedexCounts() {
+  return useQuery({
+    queryKey: ["set_pokedex_counts"],
+    queryFn: () => api.list("set_pokedex_counts"),
   });
 }
 

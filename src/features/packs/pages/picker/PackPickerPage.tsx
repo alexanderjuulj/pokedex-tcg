@@ -1,15 +1,11 @@
 import type React from "react";
 import { EmptyState, Field, Flex, Grid, Select, Spinner } from "@/components/ui";
 import { PageHeader, PageLayout } from "@/components/layout";
-import {
-  usePokedex,
-  usePurchaseItems,
-  useSetCatalogs,
-  useSets,
-  type CardSet,
-} from "@/hooks/queries";
+import { usePokedex, usePurchaseItems, useSetCatalogs, type CardSet } from "@/hooks/queries";
 import { useCurrency } from "@/hooks/useCurrency";
+import { PokedexSelect } from "@/features/pokedex/components";
 import { usePokedexes } from "@/features/pokedex/hooks";
+import { usePokedexSets } from "@/features/sets/hooks";
 import { hasPackOdds, packValue } from "@/features/sets/odds";
 import type { Offer } from "@/features/packs/budget";
 import { AmountInput } from "@/features/packs/components";
@@ -25,7 +21,9 @@ import styles from "./PackPicker.module.scss";
 // the packs ranked, two lines each, the rest on a tap. The list lives in the
 // link (usePackList).
 const PackPickerPage: React.FC = () => {
-  const sets = useSets();
+  // With the Pokédex shown's counts ("The set holds 12 of the Pokémon you
+  // need").
+  const sets = usePokedexSets();
   const pokedex = usePokedex();
   const pokedexes = usePokedexes();
   const scope = pokedexes.shown;
@@ -129,22 +127,7 @@ const PackPickerPage: React.FC = () => {
     <PageLayout>
       {header}
       <Flex direction="column" gap="4">
-        {pokedexes.scopes.length > 1 && (
-          <Field label="For">
-            <Select
-              value={String(scope.id)}
-              onValueChange={(id) => {
-                const picked = pokedexes.scopes.find((candidate) => String(candidate.id) === id);
-                if (picked) pokedexes.show(picked);
-              }}
-              items={pokedexes.scopes.map((candidate) => ({
-                value: String(candidate.id),
-                label: `${candidate.label} (${candidate.total - candidate.caught} needed)`,
-              }))}
-              required
-            />
-          </Field>
-        )}
+        <PokedexSelect scopes={pokedexes.scopes} value={scope} onChange={pokedexes.show} />
         <Grid columns="minmax(0, 1fr) 7rem" gap="3" align="end">
           <Field label="Packs they have">
             <Select

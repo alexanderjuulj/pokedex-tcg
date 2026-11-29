@@ -12,6 +12,7 @@ export const CARD_INVALIDATES = [
   "pokemon_overview",
   "pokemon_catalog_cards",
   "set_overview",
+  "set_pokedex_counts",
   "binder_overview",
   "purchase_overview",
   "purchase_item_overview",
@@ -25,6 +26,7 @@ export const BINDER_INVALIDATES = [
   "owned_cards",
   "card_details",
   "set_overview",
+  "set_pokedex_counts",
 ];
 
 // A purchase's lines are listed with it, and a deleted line leaves its cards

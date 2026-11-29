@@ -2,11 +2,13 @@ import type React from "react";
 import { useState } from "react";
 import { Box, EmptyState, Flex, Grid, SearchInput, Select, Spinner, Tabs, Text } from "@/components/ui";
 import { PageHeader, PageLayout } from "@/components/layout";
-import { useSets, type CardSet } from "@/hooks/queries";
+import type { CardSet } from "@/hooks/queries";
 import { useTabParam } from "@/hooks/useTabParam";
 import { fold, todayIso } from "@/lib/utils";
+import { PokedexSelect } from "@/features/pokedex/components";
 import { SetGrid } from "@/features/sets/components";
 import { PERIOD_ITEMS, RECENT_YEARS } from "@/features/sets/constants";
+import { usePokedexSets } from "@/features/sets/hooks";
 
 const TABS = ["boosters", "other"];
 const SORT_ITEMS = [
@@ -25,14 +27,23 @@ function periodStart(period: string): string | null {
 }
 
 const SetsOverviewPage: React.FC = () => {
-  const { data, isLoading, error } = useSets();
+  // The counts are the Pokédex shown's, as on the Pokédex page.
+  const { data, isLoading, error, pokedexes } = usePokedexSets();
+  const scope = pokedexes.shown;
   const [tab, setTab] = useTabParam(TABS);
   const [sort, setSort] = useTabParam(SORTS, "newest", "sort");
   const [period, setPeriod] = useTabParam(PERIODS, "any", "since");
   const [search, setSearch] = useState("");
 
   const header = (
-    <PageHeader headline="Sets" desc="Which packs hold the Pokémon you still need" />
+    <PageHeader
+      headline="Sets"
+      desc={
+        scope && pokedexes.scopes.length > 1
+          ? `Which packs hold the Pokémon you still need for ${scope.label}`
+          : "Which packs hold the Pokémon you still need"
+      }
+    />
   );
 
   if (isLoading) {
@@ -101,6 +112,9 @@ const SetsOverviewPage: React.FC = () => {
     <PageLayout>
       {header}
       <Flex direction="column" gap="3">
+        {scope && (
+          <PokedexSelect scopes={pokedexes.scopes} value={scope} onChange={pokedexes.show} />
+        )}
         {/* The search on its own line on a phone, the sort and the period
             side by side under it. */}
         <Grid

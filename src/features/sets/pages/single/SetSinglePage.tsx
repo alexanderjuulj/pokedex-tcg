@@ -20,7 +20,7 @@ import {
   type CardDialogDefaults,
   type CatalogCaption,
 } from "@/features/cards/components";
-import { useGoal } from "@/features/pokedex/hooks";
+import { usePokedexes } from "@/features/pokedex/hooks";
 import { SetLogo, SetSymbol } from "@/features/sets/components";
 import styles from "./SetSingle.module.scss";
 
@@ -32,7 +32,9 @@ const SetSinglePage: React.FC = () => {
   const set = useSet(id);
   const catalog = useSetCatalog(id);
   const pokedex = usePokedex();
-  const goal = useGoal();
+  // What you need is the Pokédex shown's, as on the Pokédex page.
+  const pokedexes = usePokedexes();
+  const scope = pokedexes.shown;
   const cardDialog = useFormDialog<OwnedCard, CardDialogDefaults>();
   // A card up close before it's added; `edit` opens it on a card.
   const previewDialog = useFormDialog<CatalogCard>();
@@ -41,7 +43,7 @@ const SetSinglePage: React.FC = () => {
   const only = Number(searchParams.get("pokemon")) || null;
   const [search, setSearch] = useState("");
 
-  if (set.isLoading || catalog.isLoading || pokedex.isLoading || goal.isLoading) {
+  if (set.isLoading || catalog.isLoading || pokedex.isLoading || pokedexes.isLoading) {
     return (
       <PageLayout>
         <Spinner />
@@ -73,14 +75,19 @@ const SetSinglePage: React.FC = () => {
         a.pokemon_id! - b.pokemon_id! ||
         (a.local_id ?? "").localeCompare(b.local_id ?? "", undefined, { numeric: true }),
     );
-  // The goal (the Pokémon the binders being collected keep a pocket for)
-  // first, the ones with an empty pocket before the rest; the others' cards
-  // after, for logging a whole pack.
-  const inGoal = (card: CatalogCard) => goal.inGoal(card.pokemon_id!);
-  const need = cards.filter((card) => inGoal(card) && goal.needed(card.pokemon_id!));
-  const have = cards.filter((card) => inGoal(card) && !goal.needed(card.pokemon_id!));
+  // The Pokédex shown's Pokémon (its binders being collected keep a pocket
+  // for them) first, the ones with an empty pocket before the rest; the
+  // others' cards after, for logging a whole pack.
+  const inGoal = (card: CatalogCard) => scope?.keeps(card.pokemon_id!) ?? false;
+  const needed = (card: CatalogCard) => inGoal(card) && !scope!.filled(card.pokemon_id!);
+  const need = cards.filter(needed);
+  const have = cards.filter((card) => inGoal(card) && !needed(card));
   const others = cards.filter((card) => !inGoal(card));
-  const missing = data.missing_count ?? 0;
+  // Over the whole set, whatever the search: set_overview's counts, for the
+  // Pokédex shown only.
+  const setCards = catalog.data ?? [];
+  const pokemonCount = pokemonIn(setCards.filter(inGoal));
+  const missing = pokemonIn(setCards.filter(needed));
   // Under each card: the Pokémon it's listed for (the card's own name is on
   // the scan, and often long: "Team Rocket's Rattata"), then how rare it is.
   const caption = (card: CatalogCard): CatalogCaption => ({
@@ -103,19 +110,19 @@ const SetSinglePage: React.FC = () => {
         <SetLogo set={data} className={styles.summary_logo} />
         <Flex direction="column" gap="1" minWidth="0">
           <Text size="3" weight="bold">
-            {!goal.isCollecting
+            {!scope
               ? "Every binder finished"
-              : !data.pokemon_count
-                ? `None for ${goal.labelOr}`
+              : !pokemonCount
+                ? `None for ${scope.label}`
                 : missing > 0
                   ? `${missing} you still need`
                   : "You have them all"}
           </Text>
           <Text size="2" color="gray">
-            {!goal.isCollecting
+            {!scope
               ? "Start a new binder to see what you need from it."
-              : data.pokemon_count
-                ? `Of the ${data.pokemon_count} Pokémon in this set for ${goal.label}.`
+              : pokemonCount
+                ? `Of the ${pokemonCount} Pokémon in this set for ${scope.label}.`
                 : "Only Pokémon from other regions."}
             {!data.in_boosters && " Not sold in booster packs."}
           </Text>

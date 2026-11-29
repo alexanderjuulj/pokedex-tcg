@@ -401,6 +401,7 @@ export type Database = {
           pokemon_type: string | null;
           pokemon_class: string | null;
           pokedex_name: string | null;
+          pokedex_key: string | null;
           region_pages: boolean | null;
           finished_on: string | null;
           created_at: string | null;
@@ -408,6 +409,12 @@ export type Database = {
           card_count: number | null;
           caught_count: number | null;
           pokemon_count: number | null;
+        };
+      };
+      binder_pokedex: {
+        Row: {
+          binder_id: number | null;
+          pokedex_key: string | null;
         };
       };
       binder_pokemon: {
@@ -553,6 +560,7 @@ export type Database = {
           binder_id: number | null;
           pokemon_id: number | null;
           finished_on: string | null;
+          pokedex_key: string | null;
           card_id: number | null;
           kept_outside: boolean | null;
         };
@@ -654,6 +662,14 @@ export type Database = {
           common_count: number | null;
           uncommon_count: number | null;
           rare_count: number | null;
+          pokemon_count: number | null;
+          missing_count: number | null;
+        };
+      };
+      set_pokedex_counts: {
+        Row: {
+          card_set_id: number | null;
+          pokedex_key: string | null;
           pokemon_count: number | null;
           missing_count: number | null;
         };

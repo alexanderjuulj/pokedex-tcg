@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { useBinders, usePokedexPockets, type Binder } from "@/hooks/queries";
 import { binderRule } from "@/features/binders/rule";
@@ -6,7 +7,7 @@ import { CLASSES, REGIONS } from "../constants";
 type RegionEntry = (typeof REGIONS)[number];
 
 // One Pokédex of the collection, with its own count and colors on the
-// Pokédex page:
+// Pokédex page, Which pack? and the sets (binder_pokedex groups them):
 // - the main one: the region binders (the setup's regions and those added
 //   after), however many binders they take;
 // - a Pokédex of its own (`pokedex_name`): a master binder beside Kanto &
@@ -15,6 +16,8 @@ type RegionEntry = (typeof REGIONS)[number];
 export type PokedexScope = {
   // A binder of it, for ?binder= and the device's choice.
   id: number;
+  // binder_pokedex's pokedex_key: "main", "name:Master binder", "binder:12".
+  key: string;
   binderIds: number[];
   label: string;
   // What it collects: "#001–#251", "Water type · every region", "2 binders".
@@ -55,13 +58,6 @@ const store = (id: number) => {
 
 const isRule = (binder: Binder) => Boolean(binder.pokemon_type || binder.pokemon_class);
 
-const groupOf = (binder: Binder) =>
-  binder.pokedex_name
-    ? `name:${binder.pokedex_name}`
-    : isRule(binder)
-      ? `binder:${binder.id}`
-      : "main";
-
 const regionsOf = (binders: Binder[]) =>
   REGIONS.filter((region) =>
     binders.some(
@@ -91,9 +87,9 @@ function artworkOf(binders: Binder[], regions: RegionEntry[], kept: number[]) {
   return pokemonClass?.artwork ?? kept.slice(0, 3);
 }
 
-// The Pokédexes being collected, and the one the Pokédex page and Which
-// pack? show: the one in the link (?binder=), else the one this device last
-// picked on either, else the first made.
+// The Pokédexes being collected, and the one the Pokédex page, Which pack?
+// and the sets show: the one in the link (?binder=), else the one this device
+// last picked on any of them, else the first made.
 export function usePokedexes() {
   const binders = useBinders();
   const pockets = usePokedexPockets();
@@ -102,7 +98,8 @@ export function usePokedexes() {
   const pokedex = (binders.data ?? []).filter((binder) => binder.kind === "pokedex");
   const groups = new Map<string, Binder[]>();
   for (const binder of pokedex) {
-    groups.set(groupOf(binder), [...(groups.get(groupOf(binder)) ?? []), binder]);
+    const key = binder.pokedex_key!;
+    groups.set(key, [...(groups.get(key) ?? []), binder]);
   }
 
   const scopes: PokedexScope[] = [...groups.values()].flatMap((members) => {
@@ -125,6 +122,7 @@ export function usePokedexes() {
     return [
       {
         id: first.id!,
+        key: first.pokedex_key!,
         binderIds: members.map((binder) => binder.id!),
         label:
           first.pokedex_name ??
@@ -142,8 +140,16 @@ export function usePokedexes() {
     ];
   });
 
-  const wanted = Number(params.get("binder")) || storedId();
+  const linked = Number(params.get("binder")) || null;
+  const wanted = linked ?? storedId();
   const shown = scopes.find((scope) => scope.binderIds.includes(wanted!)) ?? scopes[0] ?? null;
+
+  // One the link names is the device's choice from then on too, so the next
+  // page (and Back) shows the same one.
+  const linkedId = linked !== null && shown?.binderIds.includes(linked) ? shown.id : null;
+  useEffect(() => {
+    if (linkedId !== null) store(linkedId);
+  }, [linkedId]);
 
   // Picking one also leaves the region or class it was filtered by.
   const show = (scope: PokedexScope) => {
