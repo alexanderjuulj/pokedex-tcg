@@ -17,6 +17,7 @@ import { useCurrency } from "@/hooks/useCurrency";
 import { formatDate } from "@/lib/utils";
 import { CardGrid } from "@/features/cards/components";
 import { PurchaseDialog } from "@/features/spending/components";
+import { usePokedexSpending } from "@/features/spending/hooks";
 import { PULLED_FROM_DAYS } from "@/features/spending/constants";
 import { PurchaseFacts, PurchaseItems } from "./components";
 
@@ -30,6 +31,8 @@ const PurchaseSinglePage: React.FC = () => {
   const purchase = usePurchase(id);
   const items = usePurchaseItems();
   const cards = usePurchaseCards(id);
+  // The Pokémon you need are the chosen Pokédex's, as on Spending.
+  const spending = usePokedexSpending();
   const purchaseDialog = useFormDialog<Purchase>();
   const [tab, setTab] = useTabParam(TABS);
   const { remove } = useTableMutations("purchases", PURCHASE_INVALIDATES);
@@ -42,7 +45,7 @@ const PurchaseSinglePage: React.FC = () => {
       "The purchase and what was in it will be removed. The cards pulled from it stay in the collection.",
   });
 
-  if (purchase.isLoading || items.isLoading || money.isLoading) {
+  if (purchase.isLoading || items.isLoading || money.isLoading || spending.isLoading) {
     return (
       <PageLayout>
         <Spinner />
@@ -58,8 +61,8 @@ const PurchaseSinglePage: React.FC = () => {
     );
   }
 
-  const data = purchase.data;
-  const lines = (items.data ?? []).filter((item) => item.purchase_id === id);
+  const data = spending.purchase(purchase.data);
+  const lines = (items.data ?? []).filter((item) => item.purchase_id === id).map(spending.item);
   const pulled = cards.data ?? [];
 
   return (
@@ -77,7 +80,7 @@ const PurchaseSinglePage: React.FC = () => {
           />
         }
       />
-      <PurchaseFacts purchase={data} items={lines} />
+      <PurchaseFacts purchase={data} items={lines} pokedexLabel={spending.label} />
       <Tabs
         value={tab}
         onValueChange={setTab}
@@ -86,7 +89,7 @@ const PurchaseSinglePage: React.FC = () => {
             value: "items",
             label: "What was in it",
             count: lines.length,
-            content: <PurchaseItems items={lines} />,
+            content: <PurchaseItems items={lines} pokedexLabel={spending.label} />,
           },
           {
             value: "cards",

@@ -15,4 +15,5 @@ export const VIEWS: readonly ViewName[] = [
   "pokedex_pockets",
   "purchase_overview",
   "purchase_item_overview",
+  "purchase_item_pokedex_counts",
 ];

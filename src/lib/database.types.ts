@@ -630,6 +630,14 @@ export type Database = {
           updated_at: string | null;
         };
       };
+      purchase_item_pokedex_counts: {
+        Row: {
+          purchase_item_id: number | null;
+          purchase_id: number | null;
+          pokedex_key: string | null;
+          goal_count: number | null;
+        };
+      };
       purchase_overview: {
         Row: {
           id: number | null;

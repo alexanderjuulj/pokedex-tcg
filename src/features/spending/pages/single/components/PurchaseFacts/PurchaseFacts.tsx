@@ -9,21 +9,28 @@ import styles from "../../PurchaseSingle.module.scss";
 type PurchaseFactsProps = {
   purchase: Purchase;
   items: PurchaseItem[];
+  // The Pokédex the Pokémon you need are counted for, when there's more than
+  // one: "Kanto & Johto".
+  pokedexLabel?: string | null;
 };
 
-const PurchaseFacts: React.FC<PurchaseFactsProps> = ({ purchase, items }) => {
+const PurchaseFacts: React.FC<PurchaseFactsProps> = ({ purchase, items, pokedexLabel }) => {
   const money = useCurrency();
   const perPack = costPerPack(items);
   const packs = purchase.pack_count ?? 0;
   // What a Pokémon its cards put in the Pokédex cost, once cards are logged.
-  const perPokemon = (count: number, cost: number | null) =>
-    cost === null ? "None" : `${count}, ${money.format(cost)} each`;
+  const perPokemon = (count: number, cost: number | null, forLabel?: string | null) =>
+    cost === null
+      ? forLabel
+        ? `None for ${forLabel}`
+        : "None"
+      : `${count}${forLabel ? ` for ${forLabel}` : ""}, ${money.format(cost)} each`;
   const pokemon: [string, string][] = purchase.card_count
     ? [
         ["New Pokémon", perPokemon(purchase.slot_count ?? 0, costPerPokemon(items, "slot_count"))],
         [
           "Pokémon you need",
-          perPokemon(purchase.goal_count ?? 0, costPerPokemon(items, "goal_count")),
+          perPokemon(purchase.goal_count ?? 0, costPerPokemon(items, "goal_count"), pokedexLabel),
         ],
       ]
     : [];

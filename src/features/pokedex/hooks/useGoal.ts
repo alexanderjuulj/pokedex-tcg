@@ -61,8 +61,5 @@ export function useGoal() {
     // Pokémon"; with "or" for "None for Kanto & Johto or Water Pokémon".
     label: formatList(names),
     labelOr: formatList(names, "or"),
-    // Every Pokédex binder, finished too: what a card in one was for (the
-    // Spending page's "Pokémon you need").
-    binderLabel: formatList(pokedex.map((binder) => binder.name!)),
   };
 }

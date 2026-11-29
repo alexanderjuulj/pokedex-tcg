@@ -307,7 +307,8 @@ Then start the app again.
   first Pikachu you log goes in Kanto & Johto, the next one in the master
   binder. The Pokédex page then has a card for each, with its own count
   and colors, and each phone remembers the one it showed last. Which pack?
-  and Sets count what that one still needs, with a "For" box to switch.
+  and Sets count what that one still needs, and Spending what each of its
+  Pokémon cost, with a "For" box to switch.
 - **Adding a card:** find its Pokémon (or its set), tap the card you have
   among all the cards ever printed, and fill in the details. The form says
   which binder and pocket the card goes in, and you can change it.

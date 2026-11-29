@@ -208,6 +208,15 @@ export function usePurchaseItems() {
   });
 }
 
+// Per purchase line and Pokédex, the cards it gave that went in the
+// Pokédex's binders (usePokedexSpending).
+export function usePurchasePokedexCounts() {
+  return useQuery({
+    queryKey: ["purchase_item_pokedex_counts"],
+    queryFn: () => api.list("purchase_item_pokedex_counts"),
+  });
+}
+
 // The cards pulled from one purchase, in the order they were added, the ones
 // since let go too.
 export function usePurchaseCards(purchaseId: number) {

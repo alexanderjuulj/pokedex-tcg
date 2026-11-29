@@ -2,10 +2,11 @@ import type React from "react";
 import { Flex, StatCard, StatCardGrid, Text } from "@/components/ui";
 import type { Card, Purchase, PurchaseItem } from "@/hooks/queries";
 import { useCurrency } from "@/hooks/useCurrency";
-import { useGoal } from "@/features/pokedex/hooks";
 import { spendingTotals } from "@/features/spending/spending";
 
 type SpendingStatsProps = {
+  // The Pokédex the Pokémon you need are counted for: "Kanto & Johto".
+  pokedexLabel: string;
   purchases: Purchase[];
   items: PurchaseItem[];
   // The cards sold, which bring some of it back.
@@ -15,9 +16,8 @@ type SpendingStatsProps = {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 // Values are strings: StatCard shows a bare 0 as still loading.
-const SpendingStats: React.FC<SpendingStatsProps> = ({ purchases, items, sold }) => {
+const SpendingStats: React.FC<SpendingStatsProps> = ({ pokedexLabel, purchases, items, sold }) => {
   const money = useCurrency();
-  const goal = useGoal();
   const totals = spendingTotals(purchases, items);
   const amount = (value: number | null) => (value === null ? "—" : money.format(value));
   const each = (value: number | null) => (value === null ? "—" : `${money.format(value)} each`);
@@ -51,7 +51,8 @@ const SpendingStats: React.FC<SpendingStatsProps> = ({ purchases, items, sold })
           hint={`${totals.cards - totals.newPokemon} for Pokémon you had`}
         />
         {/* What the Pokémon the cards put in the Pokédex cost: any new one,
-            and the ones you need (the goal's, which go in the binder). */}
+            and the ones you need (the cards that went in the chosen
+            Pokédex's binders). */}
         <StatCard
           label="New Pokémon"
           value={each(totals.perNewPokemon)}
@@ -60,7 +61,7 @@ const SpendingStats: React.FC<SpendingStatsProps> = ({ purchases, items, sold })
         <StatCard
           label="Pokémon you need"
           value={each(totals.perGoalPokemon)}
-          hint={`${totals.goalPokemon} for ${goal.binderLabel}`}
+          hint={`${totals.goalPokemon} for ${pokedexLabel}`}
         />
       </StatCardGrid>
       {soldFor > 0 && (

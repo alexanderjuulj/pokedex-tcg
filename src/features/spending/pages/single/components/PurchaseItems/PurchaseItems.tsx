@@ -11,13 +11,16 @@ import styles from "./PurchaseItems.module.scss";
 
 type PurchaseItemsProps = {
   items: PurchaseItem[];
+  // The Pokédex the Pokémon you need are counted for, when there's more than
+  // one: "3 for Kanto & Johto" instead of "3 you need".
+  pokedexLabel?: string | null;
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 // What a purchase held, each line with its share of the shipping. A set's line
 // opens the set on its cards, to log what came out of the packs.
-const PurchaseItems: React.FC<PurchaseItemsProps> = ({ items }) => {
+const PurchaseItems: React.FC<PurchaseItemsProps> = ({ items, pokedexLabel }) => {
   const money = useCurrency();
   return (
     <div className={styles.items}>
@@ -38,7 +41,7 @@ const PurchaseItems: React.FC<PurchaseItemsProps> = ({ items }) => {
           perPack !== null &&
             `${plural(item.pack_count!, "pack", "packs")}, ${money.format(perPack)} each`,
           item.card_count
-            ? `${plural(item.card_count, "card", "cards")} pulled: ${item.slot_count} new, ${item.goal_count} you need`
+            ? `${plural(item.card_count, "card", "cards")} pulled: ${item.slot_count} new, ${item.goal_count} ${pokedexLabel ? `for ${pokedexLabel}` : "you need"}`
             : null,
         ].filter(Boolean);
         const content = (

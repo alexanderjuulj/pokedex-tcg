@@ -7,7 +7,9 @@ import { useGoneCards, usePurchaseItems, usePurchases, type Purchase } from "@/h
 import { useCurrency } from "@/hooks/useCurrency";
 import { useFormDialog } from "@/hooks/useFormDialog";
 import { useTabParam } from "@/hooks/useTabParam";
+import { PokedexSelect } from "@/features/pokedex/components";
 import { CurrencyDialog, PurchaseDialog } from "@/features/spending/components";
+import { usePokedexSpending } from "@/features/spending/hooks";
 import { spendingBySet } from "@/features/spending/spending";
 import { PurchaseList, SetSpending, SpendingStats } from "./components";
 
@@ -19,14 +21,18 @@ const SpendingOverviewPage: React.FC = () => {
   // The cards sold: what they brought back.
   const gone = useGoneCards();
   const money = useCurrency();
+  // The Pokémon you need are the chosen Pokédex's: a child's Kanto & Johto
+  // apart from the master binder beside it.
+  const spending = usePokedexSpending();
   const purchaseDialog = useFormDialog<Purchase>();
   const [choosingCurrency, setChoosingCurrency] = useState(false);
   const [tab, setTab] = useTabParam(TABS);
 
-  const isLoading = purchases.isLoading || items.isLoading || money.isLoading || gone.isLoading;
-  const error = purchases.error ?? items.error ?? gone.error;
-  const list = purchases.data ?? [];
-  const lines = items.data ?? [];
+  const isLoading =
+    purchases.isLoading || items.isLoading || money.isLoading || gone.isLoading || spending.isLoading;
+  const error = purchases.error ?? items.error ?? gone.error ?? spending.error;
+  const list = (purchases.data ?? []).map(spending.purchase);
+  const lines = (items.data ?? []).map(spending.item);
 
   return (
     <PageLayout>
@@ -52,7 +58,15 @@ const SpendingOverviewPage: React.FC = () => {
         <EmptyState message={`Failed to load: ${error.message}`} />
       ) : list.length ? (
         <>
+          {spending.pokedex && (
+            <PokedexSelect
+              scopes={spending.pokedexes.withFinished}
+              value={spending.pokedex}
+              onChange={spending.pokedexes.show}
+            />
+          )}
           <SpendingStats
+            pokedexLabel={spending.pokedex?.label ?? "the Pokédex"}
             purchases={list}
             items={lines}
             sold={(gone.data ?? []).filter((card) => card.gone_how === "sold")}

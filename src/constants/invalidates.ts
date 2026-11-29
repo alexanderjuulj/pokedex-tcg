@@ -16,10 +16,11 @@ export const CARD_INVALIDATES = [
   "binder_overview",
   "purchase_overview",
   "purchase_item_overview",
+  "purchase_item_pokedex_counts",
 ];
 
 // A binder's cards show on the card pages too, and the Pokédex binders are the
-// goal the sets count.
+// goal the sets and the purchases count.
 export const BINDER_INVALIDATES = [
   "binder_overview",
   "pokedex_pockets",
@@ -27,6 +28,9 @@ export const BINDER_INVALIDATES = [
   "card_details",
   "set_overview",
   "set_pokedex_counts",
+  "purchase_overview",
+  "purchase_item_overview",
+  "purchase_item_pokedex_counts",
 ];
 
 // A purchase's lines are listed with it, and a deleted line leaves its cards
@@ -34,6 +38,7 @@ export const BINDER_INVALIDATES = [
 export const PURCHASE_INVALIDATES = [
   "purchase_overview",
   "purchase_item_overview",
+  "purchase_item_pokedex_counts",
   "owned_cards",
   "card_details",
 ];

@@ -35,6 +35,9 @@ export type PokedexScope = {
   filled: (pokemonId: number) => boolean;
   total: number;
   caught: number;
+  // Whether one of its binders is still being collected. Only Spending lists
+  // the finished ones: what they cost still counts.
+  collecting: boolean;
 };
 
 const STORAGE_KEY = "pokedex-tcg:pokedex";
@@ -102,9 +105,10 @@ export function usePokedexes() {
     groups.set(key, [...(groups.get(key) ?? []), binder]);
   }
 
-  const scopes: PokedexScope[] = [...groups.values()].flatMap((members) => {
+  const withFinished: PokedexScope[] = [...groups.values()].map((members) => {
     const active = members.filter((binder) => !binder.finished_on);
-    if (!active.length) return [];
+    // A finished one goes by its binders, finished.
+    const named = active.length ? active : members;
     const activeIds = new Set(active.map((binder) => binder.id!));
     // Per Pokémon, whether each of its pockets here holds a card.
     const kept = new Map<number, boolean>();
@@ -119,26 +123,26 @@ export function usePokedexes() {
     );
     const ids = [...kept.keys()].sort((a, b) => a - b);
     const first = members[0];
-    return [
-      {
-        id: first.id!,
-        key: first.pokedex_key!,
-        binderIds: members.map((binder) => binder.id!),
-        label:
-          first.pokedex_name ??
-          (active.length === 1 ? active[0].name! : joinRegions(regions)),
-        eyebrow: active.length === 1 ? binderRule(active[0]) : `${active.length} binders`,
-        artwork: artworkOf(active, regions, ids),
-        regions,
-        finished,
-        byRegion: !regions.length,
-        keeps: (pokemonId: number) => kept.has(pokemonId),
-        filled: (pokemonId: number) => kept.get(pokemonId) === true,
-        total: kept.size,
-        caught: [...kept.values()].filter(Boolean).length,
-      },
-    ];
+    return {
+      id: first.id!,
+      key: first.pokedex_key!,
+      binderIds: members.map((binder) => binder.id!),
+      label:
+        first.pokedex_name ??
+        (named.length === 1 ? named[0].name! : joinRegions(regionsOf(named))),
+      eyebrow: named.length === 1 ? binderRule(named[0]) : `${named.length} binders`,
+      artwork: artworkOf(named, regionsOf(named), ids),
+      regions,
+      finished,
+      byRegion: !regions.length,
+      keeps: (pokemonId: number) => kept.has(pokemonId),
+      filled: (pokemonId: number) => kept.get(pokemonId) === true,
+      total: kept.size,
+      caught: [...kept.values()].filter(Boolean).length,
+      collecting: active.length > 0,
+    };
   });
+  const scopes = withFinished.filter((scope) => scope.collecting);
 
   const linked = Number(params.get("binder")) || null;
   const wanted = linked ?? storedId();
@@ -174,5 +178,13 @@ export function usePokedexes() {
     show,
     // With nothing being collected, the regions of every finished binder.
     finished: shown ? shown.finished : regionsOf(pokedex),
+    // Every Pokédex, finished ones too, and the one this device picked of
+    // them, for Spending: a finished Kanto & Johto still shows what it cost.
+    withFinished,
+    shownWithFinished:
+      withFinished.find((scope) => scope.binderIds.includes(wanted!)) ??
+      shown ??
+      withFinished[0] ??
+      null,
   };
 }
