@@ -301,6 +301,13 @@ Then start the app again.
   needs to move.
 - **Free binders** are for duplicates and extras. Each card goes in the
   next empty pocket.
+- **A master binder** (Binders → Collect something new → Every Pokémon)
+  keeps a pocket for every Pokémon next to the Pokédex you're collecting,
+  say a child's Kanto & Johto. It needs a card of its own for each: the
+  first Pikachu you log goes in Kanto & Johto, the next one in the master
+  binder. The Pokédex page then has a card for each, with its own count
+  and colors, and each phone remembers the one it showed last. Which pack?
+  and Sets count what that one still needs, with a "For" box to switch.
 - **Adding a card:** find its Pokémon (or its set), tap the card you have
   among all the cards ever printed, and fill in the details. The form says
   which binder and pocket the card goes in, and you can change it.
@@ -318,7 +325,16 @@ Then start the app again.
   Pokémon takes the slot (or the Pokémon is missing again). Bring it back
   from the same menu if a trade falls through.
 - **Sets** show how many of the Pokémon you still need are in each one, to
-  help you pick which packs to open.
+  help you pick which packs to open. Sort them by Most needed, and limit
+  them to a period (the last 2 years, since 2020…): the oldest sets hold
+  many of the Pokémon you need, but their packs are hard to find.
+- **Which pack?** is for a shop, an expo or a webshop: add the packs they
+  have and their prices (they start at what you last paid). The answer
+  comes first: what to buy with your budget ("Buy 4 × 151"), or the best
+  pick. Below it the packs are ranked by what each Pokémon you need would
+  cost, or, without prices, by how many a pack gives. Tap one for its best
+  chances and what more packs of it add (fewer, as duplicates come). The
+  list stays in the page's address, so you can bookmark or share it.
 - **Pack odds:** a Pokémon's Sets tab says about how many packs of each
   set it takes to pull it ("About 1 in 9 packs"). It also names the set
   with the best odds, and the best one from the last two years, which a
@@ -345,7 +361,22 @@ Then start the app again.
   - **Currency:** amounts are in euros. To use another (dollars, pounds,
     kroner…), open Spending, tap ⋮ and pick it under Currency. It changes
     how the amounts are shown, not what they are: nothing is converted.
-- **More regions** can be added any time: Binders → Collect more regions.
+- **Something new to collect** can be added any time: Binders → Collect
+  something new. More regions, or one binder for a type ("every Water
+  Pokémon") or a class (the starters, the legendaries, the mythical
+  ones…), over the regions you pick. Each Pokémon gets a pocket for a card
+  of its own, even when another binder has one for it too: a Water binder
+  needs its own Squirtle next to Kanto's. A new card goes in the first
+  binder with an empty pocket for it, and "you need" everywhere means an
+  empty pocket in a binder you collect. A binder can keep each region on a
+  fresh page, or run straight through.
+- **Finishing a binder:** when it's done, or you can't get the last few,
+  open it and pick Finish this binder in its menu. It stays as it is, pages
+  and cards, so you can still find a card in it, but its Pokémon stop
+  counting: the Pokédex, the sets and Which pack? follow the binders you
+  still collect, and the Pokédex shows it under Finished with its final
+  count. Then start a new binder for another region. Collect again undoes
+  it.
 
 ## For developers
 
@@ -385,6 +416,7 @@ Phone / browser ──▶ Vite (:5320)  ──/api──▶  Hono API (:5321)  �
 | Change the colors         | `src/utils/scss/base/_colors.scss`                                                       |
 | Change the icon           | Replace `public/AppIcon.png` (1024 px), then `pnpm icons` (macOS)                        |
 | Start the local data over | `pnpm db:reset` (backs up first), then `pnpm catalog:pull`                               |
+| Copy the server's data    | `pnpm db:pull`, with `pnpm dev` stopped (replaces the local database, after a backup)    |
 
 `data/` (the database, backups and card scans), `public/pokemon/` (the
 artwork) and `.env` (the login) are gitignored. Once the app runs on a

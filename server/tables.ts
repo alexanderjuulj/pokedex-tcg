@@ -10,7 +10,9 @@ export const VIEWS: readonly ViewName[] = [
   "gone_cards",
   "pokemon_catalog_cards",
   "set_overview",
+  "set_pokedex_counts",
   "binder_overview",
+  "pokedex_pockets",
   "purchase_overview",
   "purchase_item_overview",
 ];

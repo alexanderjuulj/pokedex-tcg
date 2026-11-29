@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   EmptyState,
   Flex,
@@ -17,25 +17,27 @@ import { matchesPokemon } from "@/lib/pokemon";
 import { cn, fold } from "@/lib/utils";
 import { GroupCard } from "@/features/pokedex/components";
 import { CLASSES, REGIONS } from "@/features/pokedex/constants";
-import { useGoal } from "@/features/pokedex/hooks";
+import { usePokedexes } from "@/features/pokedex/hooks";
 import { PokedexGrid } from "./components";
 import styles from "./PokedexOverview.module.scss";
 
 const TABS = ["all", "caught", "missing"];
 
-const isCaught = (pokemon: Pokemon) => (pokemon.card_count ?? 0) > 0;
 const inRange = (pokemon: Pokemon, range: { first: number; last: number }) =>
   pokemon.id! >= range.first && pokemon.id! <= range.last;
 
 const PokedexOverviewPage: React.FC = () => {
   const { data, isLoading, error } = usePokedex();
-  const goal = useGoal();
+  const pokedexes = usePokedexes();
+  // The Pokédex shown: with a master binder beside Kanto & Johto, each has
+  // its own count and colors, picked by its card (usePokedexes).
+  const scope = pokedexes.shown;
   const [tab, setTab] = useTabParam(TABS);
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
 
   // One filter at a time: a region (?region=) or a class (?class=). Without
-  // either, the goal: every region with a Pokédex binder.
+  // either, the Pokédex shown: its binders' Pokémon.
   const region = REGIONS.find((candidate) => candidate.value === params.get("region"));
   const pokemonClass = region
     ? undefined
@@ -53,23 +55,34 @@ const PokedexOverviewPage: React.FC = () => {
       { replace: true },
     );
 
+  // Caught: for a Pokémon of the Pokédex shown, no empty pocket for it in its
+  // binders (a Water binder still needs its own Squirtle, a master binder its
+  // own Pikachu); for the rest, a card of it.
+  const isCaught = (pokemon: Pokemon) =>
+    scope?.keeps(pokemon.id!) ? scope.filled(pokemon.id!) : (pokemon.card_count ?? 0) > 0;
   const all = data ?? [];
-  const collecting = all.filter((pokemon) => goal.inGoal(pokemon.id!));
+  const collecting = scope ? all.filter((pokemon) => scope.keeps(pokemon.id!)) : [];
   const caughtGoal = collecting.filter(isCaught).length;
-  const caughtOther = all.filter((pokemon) => isCaught(pokemon) && !goal.inGoal(pokemon.id!)).length;
+  const caughtOther = all.filter(
+    (pokemon) => !scope?.keeps(pokemon.id!) && (pokemon.card_count ?? 0) > 0,
+  ).length;
   const header = (
     <PageHeader
       headline="Pokédex"
       desc={
-        data
-          ? `${caughtGoal} of ${collecting.length} caught` +
-            (caughtOther ? ` · ${caughtOther} from other regions` : "")
-          : undefined
+        !data || pokedexes.isLoading
+          ? undefined
+          : scope
+            ? `${caughtGoal} of ${collecting.length} caught` +
+              (caughtOther
+                ? ` · ${caughtOther} ${scope.regions.length ? "from other regions" : "others"}`
+                : "")
+            : `Every binder finished · ${caughtOther} caught`
       }
     />
   );
 
-  if (isLoading || goal.isLoading) {
+  if (isLoading || pokedexes.isLoading) {
     return (
       <PageLayout>
         {header}
@@ -78,11 +91,11 @@ const PokedexOverviewPage: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (error ?? pokedexes.error) {
     return (
       <PageLayout>
         {header}
-        <EmptyState message={`Failed to load: ${error.message}`} />
+        <EmptyState message={`Failed to load: ${(error ?? pokedexes.error)!.message}`} />
       </PageLayout>
     );
   }
@@ -135,8 +148,10 @@ const PokedexOverviewPage: React.FC = () => {
         />
       );
     }
-    if (!pokemonClass) return <PokedexGrid pokemon={pokemon} />;
-    // A class spans the regions, so each region gets its own heading.
+    // A class, or a type or class binder, spans the regions, so each region
+    // gets its own heading.
+    const byRegion = pokemonClass || (!region && !query && scope?.byRegion);
+    if (!byRegion) return <PokedexGrid pokemon={pokemon} isCaught={isCaught} />;
     return (
       <Flex direction="column" gap="5">
         {REGIONS.map((candidate) => {
@@ -147,7 +162,7 @@ const PokedexOverviewPage: React.FC = () => {
                 <Text size="2" weight="bold" color="gray">
                   {candidate.label}
                 </Text>
-                <PokedexGrid pokemon={inRegion} />
+                <PokedexGrid pokemon={inRegion} isCaught={isCaught} />
               </Flex>
             )
           );
@@ -156,20 +171,55 @@ const PokedexOverviewPage: React.FC = () => {
     );
   };
 
+  // Several Pokédexes (a master binder beside Kanto & Johto): theirs are the
+  // big cards, and the regions of the one shown move to a row below.
+  const several = pokedexes.scopes.length > 1;
+  const regions = scope?.regions ?? [];
+  const finished = pokedexes.finished;
+  const others = REGIONS.filter(
+    (candidate) => !regions.includes(candidate) && !finished.includes(candidate),
+  );
+  const regionRow = (label: string, entries: (typeof REGIONS)[number][]) =>
+    entries.length > 0 && (
+      <Flex direction="column" gap="2">
+        <Text size="2" weight="bold" color="gray">
+          {label}
+        </Text>
+        <div className={styles.more}>{entries.map(regionCard)}</div>
+      </Flex>
+    );
+
   return (
     <PageLayout>
       {header}
-      <Grid columns="2" gap="3">
-        {goal.regions.map(regionCard)}
-      </Grid>
-      {goal.others.length > 0 && (
-        <Flex direction="column" gap="2">
-          <Text size="2" weight="bold" color="gray">
-            Other regions
-          </Text>
-          <div className={styles.more}>{goal.others.map(regionCard)}</div>
-        </Flex>
+      {!scope ? (
+        <Text size="2">
+          Every Pokédex binder is finished, so there&apos;s nothing to collect for.{" "}
+          <Link to="/binders">Start a new binder</Link> for another region.
+        </Text>
+      ) : several ? (
+        <Grid columns="2" gap="3">
+          {pokedexes.scopes.map((candidate) => (
+            <GroupCard
+              key={candidate.id}
+              label={candidate.label}
+              eyebrow={candidate.eyebrow}
+              artwork={candidate.artwork}
+              total={candidate.total}
+              caught={candidate.caught}
+              active={candidate === scope}
+              onSelect={() => pokedexes.show(candidate)}
+            />
+          ))}
+        </Grid>
+      ) : (
+        <Grid columns="2" gap="3">
+          {regions.map(regionCard)}
+        </Grid>
       )}
+      {several && regionRow("Regions", regions)}
+      {regionRow("Finished", finished)}
+      {regionRow("Other regions", others)}
       <Flex direction="column" gap="2">
         <Text size="2" weight="bold" color="gray">
           Legends & starters

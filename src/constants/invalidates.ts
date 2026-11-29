@@ -6,11 +6,13 @@
 // too, and the purchases count the cards pulled from them.
 export const CARD_INVALIDATES = [
   "owned_cards",
+  "pokedex_pockets",
   "card_details",
   "gone_cards",
   "pokemon_overview",
   "pokemon_catalog_cards",
   "set_overview",
+  "set_pokedex_counts",
   "binder_overview",
   "purchase_overview",
   "purchase_item_overview",
@@ -18,7 +20,14 @@ export const CARD_INVALIDATES = [
 
 // A binder's cards show on the card pages too, and the Pokédex binders are the
 // goal the sets count.
-export const BINDER_INVALIDATES = ["binder_overview", "owned_cards", "set_overview"];
+export const BINDER_INVALIDATES = [
+  "binder_overview",
+  "pokedex_pockets",
+  "owned_cards",
+  "card_details",
+  "set_overview",
+  "set_pokedex_counts",
+];
 
 // A purchase's lines are listed with it, and a deleted line leaves its cards
 // saying nothing about where they came from.

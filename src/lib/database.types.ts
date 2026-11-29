@@ -23,6 +23,11 @@ export type Database = {
           created_at: string;
           updated_at: string;
           page_count: number | null;
+          finished_on: string | null;
+          pokemon_type: string | null;
+          pokemon_class: string | null;
+          region_pages: boolean;
+          pokedex_name: string | null;
         };
         Insert: {
           id?: never;
@@ -34,6 +39,11 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           page_count?: number | null;
+          finished_on?: string | null;
+          pokemon_type?: string | null;
+          pokemon_class?: string | null;
+          region_pages?: boolean;
+          pokedex_name?: string | null;
         };
         Update: {
           id?: never;
@@ -45,6 +55,11 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           page_count?: number | null;
+          finished_on?: string | null;
+          pokemon_type?: string | null;
+          pokemon_class?: string | null;
+          region_pages?: boolean;
+          pokedex_name?: string | null;
         };
       };
       card_sets: {
@@ -111,9 +126,6 @@ export type Database = {
           acquired_on: string | null;
           location: string | null;
           notes: string | null;
-          is_featured: boolean;
-          created_at: string;
-          updated_at: string;
           binder_id: number | null;
           binder_pocket: number | null;
           kept_outside: boolean;
@@ -122,6 +134,8 @@ export type Database = {
           gone_how: string | null;
           gone_to: string | null;
           sold_for: number | null;
+          created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: never;
@@ -139,9 +153,6 @@ export type Database = {
           acquired_on?: string | null;
           location?: string | null;
           notes?: string | null;
-          is_featured?: boolean;
-          created_at?: string;
-          updated_at?: string;
           binder_id?: number | null;
           binder_pocket?: number | null;
           kept_outside?: boolean;
@@ -150,6 +161,8 @@ export type Database = {
           gone_how?: string | null;
           gone_to?: string | null;
           sold_for?: number | null;
+          created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: never;
@@ -167,9 +180,6 @@ export type Database = {
           acquired_on?: string | null;
           location?: string | null;
           notes?: string | null;
-          is_featured?: boolean;
-          created_at?: string;
-          updated_at?: string;
           binder_id?: number | null;
           binder_pocket?: number | null;
           kept_outside?: boolean;
@@ -178,6 +188,8 @@ export type Database = {
           gone_how?: string | null;
           gone_to?: string | null;
           sold_for?: number | null;
+          created_at?: string;
+          updated_at?: string;
         };
       };
       catalog_card_pokemon: {
@@ -386,9 +398,29 @@ export type Database = {
           page_count: number | null;
           first_pokemon_id: number | null;
           last_pokemon_id: number | null;
+          pokemon_type: string | null;
+          pokemon_class: string | null;
+          pokedex_name: string | null;
+          pokedex_key: string | null;
+          region_pages: boolean | null;
+          finished_on: string | null;
           created_at: string | null;
           updated_at: string | null;
           card_count: number | null;
+          caught_count: number | null;
+          pokemon_count: number | null;
+        };
+      };
+      binder_pokedex: {
+        Row: {
+          binder_id: number | null;
+          pokedex_key: string | null;
+        };
+      };
+      binder_pokemon: {
+        Row: {
+          binder_id: number | null;
+          pokemon_id: number | null;
         };
       };
       card_details: {
@@ -421,7 +453,7 @@ export type Database = {
           acquired_on: string | null;
           location: string | null;
           notes: string | null;
-          is_featured: boolean | null;
+          binder_kind: string | null;
           binder_id: number | null;
           binder_pocket: number | null;
           kept_outside: boolean | null;
@@ -465,7 +497,7 @@ export type Database = {
           acquired_on: string | null;
           location: string | null;
           notes: string | null;
-          is_featured: boolean | null;
+          binder_kind: string | null;
           binder_id: number | null;
           binder_pocket: number | null;
           kept_outside: boolean | null;
@@ -509,7 +541,7 @@ export type Database = {
           acquired_on: string | null;
           location: string | null;
           notes: string | null;
-          is_featured: boolean | null;
+          binder_kind: string | null;
           binder_id: number | null;
           binder_pocket: number | null;
           kept_outside: boolean | null;
@@ -521,6 +553,16 @@ export type Database = {
           sold_for: number | null;
           created_at: string | null;
           updated_at: string | null;
+        };
+      };
+      pokedex_pockets: {
+        Row: {
+          binder_id: number | null;
+          pokemon_id: number | null;
+          finished_on: string | null;
+          pokedex_key: string | null;
+          card_id: number | null;
+          kept_outside: boolean | null;
         };
       };
       pokemon_catalog_cards: {
@@ -620,6 +662,14 @@ export type Database = {
           common_count: number | null;
           uncommon_count: number | null;
           rare_count: number | null;
+          pokemon_count: number | null;
+          missing_count: number | null;
+        };
+      };
+      set_pokedex_counts: {
+        Row: {
+          card_set_id: number | null;
+          pokedex_key: string | null;
           pokemon_count: number | null;
           missing_count: number | null;
         };

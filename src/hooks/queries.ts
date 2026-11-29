@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   TableName,
   Tables,
@@ -24,8 +24,12 @@ export type CatalogCard = Tables<"pokemon_catalog_cards">;
 // A set, with how many Pokémon of the goal (what the Pokédex binders cover)
 // it holds and how many of those are still missing.
 export type CardSet = Tables<"set_overview">;
+export type SetPokedexCount = Tables<"set_pokedex_counts">;
 // A virtual binder, with how many cards it holds.
 export type Binder = Tables<"binder_overview">;
+// A Pokédex binder's pocket for one Pokémon, with the card filling it (none:
+// empty).
+export type PokedexPocket = Tables<"pokedex_pockets">;
 // A shop visit or an online order, with what it cost in all.
 export type Purchase = Tables<"purchase_overview">;
 // A line of a purchase (3 boosters of a set), with its share of the shipping.
@@ -63,14 +67,16 @@ export function useOwnedCards() {
   });
 }
 
-// One Pokémon's cards, its featured card first.
+// One Pokémon's cards, the ones in a Pokédex binder's pocket first.
 export function usePokemonCards(pokemonId: number) {
   return useQuery({
     queryKey: ["owned_cards", { pokemonId }],
     queryFn: () =>
       api.list("owned_cards", {
         where: { pokemon_id: pokemonId },
-        order: ["-is_featured", "created_at"],
+        // 'pokedex' sorts after 'free' and before none: the card in its
+        // Pokédex pocket first.
+        order: ["-binder_kind", "created_at"],
       }),
   });
 }
@@ -112,6 +118,15 @@ export function useSets() {
   });
 }
 
+// Per set and Pokédex being collected, its Pokémon there and the ones you
+// need: a few hundred rows, for the Pokédex picked (usePokedexSets).
+export function useSetPokedexCounts() {
+  return useQuery({
+    queryKey: ["set_pokedex_counts"],
+    queryFn: () => api.list("set_pokedex_counts"),
+  });
+}
+
 export function useSet(id: number) {
   return useQuery({
     queryKey: ["set_overview", id],
@@ -131,11 +146,34 @@ export function useSetCatalog(cardSetId: number) {
   });
 }
 
+// Several sets' Pokémon cards at once (the packs on offer), each its own
+// query, shared with useSetCatalog.
+export function useSetCatalogs(cardSetIds: number[]) {
+  return useQueries({
+    queries: cardSetIds.map((cardSetId) => ({
+      queryKey: ["pokemon_catalog_cards", { cardSetId }],
+      queryFn: () =>
+        api.list("pokemon_catalog_cards", {
+          where: { card_set_id: cardSetId },
+          order: ["pokemon_id"],
+        }),
+    })),
+  });
+}
+
 // The binders, the Pokédex ones first.
 export function useBinders() {
   return useQuery({
     queryKey: ["binder_overview"],
     queryFn: () => api.list("binder_overview", { order: ["-kind", "created_at"] }),
+  });
+}
+
+// Every Pokédex binder's pockets: a few hundred, what "you need" counts.
+export function usePokedexPockets() {
+  return useQuery({
+    queryKey: ["pokedex_pockets"],
+    queryFn: () => api.list("pokedex_pockets"),
   });
 }
 
@@ -266,12 +304,13 @@ export function useTableMutations<T extends TableName>(
   return { create, update, remove };
 }
 
-// Puts a card in its Pokémon's slot (server/rpc.ts), swapping out the old one
-// in the same transaction.
-export function useSetFeaturedCard() {
+// Puts a card in its Pokémon's pocket in a Pokédex binder (server/rpc.ts),
+// the card there going outside the binders in the same transaction.
+export function usePutInPocket() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.rpc<{ id: number }>("set_featured_card", { id }),
+    mutationFn: (values: { card_id: number; binder_id: number }) =>
+      api.rpc<{ card_id: number; binder_id: number }>("put_in_pocket", values),
     onSuccess: () =>
       Promise.all(
         CARD_INVALIDATES.map((key) =>
@@ -279,8 +318,8 @@ export function useSetFeaturedCard() {
         ),
       ),
     meta: {
-      successMessage: "Featured card set",
-      errorMessage: "Could not set the featured card",
+      successMessage: "In its pocket",
+      errorMessage: "Could not put the card in its pocket",
     },
   });
 }
@@ -311,6 +350,15 @@ export type PokedexBinderPlan = {
   last_pokemon_id: number;
   pockets_per_page: number;
   page_count: number | null;
+  // A type or class binder keeps pockets only for the Pokémon of its range
+  // that are of it.
+  pokemon_type?: string | null;
+  pokemon_class?: string | null;
+  // A Pokédex of its own, counted apart from the main one: a master binder
+  // beside Kanto & Johto. Binders sharing it are one Pokédex.
+  pokedex_name?: string | null;
+  // Each region on a fresh page (the default).
+  region_pages?: boolean;
 };
 
 // Makes the planned Pokédex binders in one transaction (server/rpc.ts).
