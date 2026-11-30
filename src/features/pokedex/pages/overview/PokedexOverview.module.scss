@@ -1,34 +1,28 @@
-// The regions beyond the goal, and the classes: a row to swipe on a phone,
-// four (the classes: five) across from 1024px.
-.more {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+// The dot on the Filter button while a filter is on.
+.filter_dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--br-rounded);
+  background: var(--clr-primary);
+}
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
+// The filter on, under the search: tap to clear it.
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--tap-size);
+  padding: 0.375rem 0.75rem 0.375rem 1rem;
+  border: var(--bw-primary) solid var(--clr-primary);
+  border-radius: var(--br-rounded);
+  background: var(--bg-primary);
+  color: var(--text-clr);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi-bold);
+  cursor: pointer;
+  touch-action: manipulation;
 
-  > * {
-    flex: 0 0 11rem;
-    scroll-snap-align: start;
-  }
-
-  @media (min-width: 64em) {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    overflow: visible;
-
-    > * {
-      flex: none;
-    }
-  }
-
-  &__classes {
-    @media (min-width: 64em) {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
+  svg {
+    color: var(--clr-primary);
   }
 }

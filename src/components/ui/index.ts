@@ -9,6 +9,7 @@ export type { ChipSelectItem } from "./ChipSelect/ChipSelect";
 export { default as DataList } from "./DataList/DataList";
 export { default as DateInput } from "./DateInput/DateInput";
 export { default as Dialog } from "./Dialog/Dialog";
+export { default as Drawer } from "./Drawer/Drawer";
 export {
   DataListRow,
   DataListCell,

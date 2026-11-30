@@ -1,0 +1,62 @@
+@use "../../../utils/scss/utils/drawer";
+
+.backdrop {
+  @include drawer.backdrop;
+}
+
+.viewport {
+  @include drawer.viewport;
+}
+
+// Wider than the navigation: room for two cards side by side.
+.popup {
+  @include drawer.popup(24rem);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.5rem 1.25rem;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-h4);
+  font-weight: var(--fw-semi-bold);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--br-sm);
+  background: transparent;
+  color: var(--text-clr);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active {
+    background: var(--bg-item-hover);
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 0.5rem 1.25rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+  border-top: var(--bw-primary) solid var(--border-clr-primary);
+}

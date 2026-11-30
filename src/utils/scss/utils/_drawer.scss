@@ -1,0 +1,92 @@
+// Shared surface for Base UI drawers sliding in from the right (the Header's
+// navigation, the Drawer component): a dimmed backdrop and a full-height
+// panel that follows the swipe and springs back.
+
+@mixin backdrop {
+  position: fixed;
+  inset: 0;
+  // Above the header (z-index: 20) so the open drawer covers it.
+  z-index: 40;
+  min-height: 100dvh;
+  background: var(--bg-backdrop);
+  opacity: calc(1 - var(--drawer-swipe-progress));
+  transition-property: opacity;
+  transition-duration: 450ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+
+  // iOS 26+: ensure the backdrop covers the entire visible viewport.
+  @supports (-webkit-touch-callout: none) {
+    position: absolute;
+  }
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+
+  &[data-swiping] {
+    transition-duration: 0ms;
+  }
+
+  &[data-ending-style] {
+    transition-duration: calc(var(--drawer-swipe-strength) * 400ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0ms;
+  }
+}
+
+@mixin viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+}
+
+// $width: the panel's width, at most the screen less 3rem.
+@mixin popup($width: 18.75rem) {
+  // Extra width hanging off the right edge so rubber-band over-swipes to the
+  // left never reveal a gap behind the drawer.
+  --bleed: 3rem;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: calc(#{$width} + var(--bleed));
+  max-width: calc(100vw - 3rem + var(--bleed));
+  height: 100%;
+  margin-right: calc(-1 * var(--bleed));
+  padding-top: env(safe-area-inset-top);
+  padding-right: var(--bleed);
+  border-left: var(--bw-primary) solid var(--border-clr-primary);
+  background: var(--bg-item-primary);
+  outline: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: auto;
+  transform: translateX(var(--drawer-swipe-movement-x));
+  transition: transform 450ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    // Slide fully offscreen: the popup already hangs --bleed past the right
+    // edge, so travel its width minus the bleed (plus the 1px border).
+    transform: translateX(calc(100% - var(--bleed) + 2px));
+  }
+
+  &[data-swiping] {
+    transition-duration: 0ms;
+    user-select: none;
+  }
+
+  &[data-ending-style] {
+    transition-duration: calc(var(--drawer-swipe-strength) * 400ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0ms;
+  }
+}

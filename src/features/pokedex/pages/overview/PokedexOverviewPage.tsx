@@ -1,7 +1,10 @@
 import type React from "react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { SlidersHorizontal, X } from "lucide-react";
 import {
+  Button,
+  Drawer,
   EmptyState,
   Flex,
   Grid,
@@ -14,7 +17,7 @@ import { PageHeader, PageLayout } from "@/components/layout";
 import { usePokedex, type Pokemon } from "@/hooks/queries";
 import { useTabParam } from "@/hooks/useTabParam";
 import { matchesPokemon } from "@/lib/pokemon";
-import { cn, fold } from "@/lib/utils";
+import { fold } from "@/lib/utils";
 import { GroupCard } from "@/features/pokedex/components";
 import { CLASSES, REGIONS } from "@/features/pokedex/constants";
 import { usePokedexes } from "@/features/pokedex/hooks";
@@ -35,25 +38,31 @@ const PokedexOverviewPage: React.FC = () => {
   const [tab, setTab] = useTabParam(TABS);
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
+  const [filtering, setFiltering] = useState(false);
 
-  // One filter at a time: a region (?region=) or a class (?class=). Without
-  // either, the Pokédex shown: its binders' Pokémon.
+  // One filter at a time, picked in the Filter drawer: a region (?region=) or
+  // a class (?class=). Without either, the Pokédex shown: its binders'
+  // Pokémon.
   const region = REGIONS.find((candidate) => candidate.value === params.get("region"));
   const pokemonClass = region
     ? undefined
     : CLASSES.find((candidate) => candidate.value === params.get("class"));
-  // Tapping the active one again goes back to the goal.
-  const filterBy = (param: "region" | "class", value: string, active: boolean) =>
+  const filterLabel = region?.label ?? pokemonClass?.plural ?? null;
+  // Picking one closes the drawer on the Pokémon it leaves; tapping the
+  // active one again (or the chip's ✕) goes back to the whole Pokédex.
+  const filterBy = (param: "region" | "class" | null, value?: string) => {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
         next.delete("region");
         next.delete("class");
-        if (!active) next.set(param, value);
+        if (param && value) next.set(param, value);
         return next;
       },
       { replace: true },
     );
+    setFiltering(false);
+  };
 
   // Caught: for a Pokémon of the Pokédex shown, no empty pocket for it in its
   // binders (a Water binder still needs its own Squirtle, a master binder its
@@ -69,6 +78,17 @@ const PokedexOverviewPage: React.FC = () => {
   const header = (
     <PageHeader
       headline="Pokédex"
+      actions={
+        <Button
+          variant="secondary"
+          onClick={() => setFiltering(true)}
+          aria-label={filterLabel ? `Filter, now ${filterLabel}` : "Filter"}
+        >
+          <SlidersHorizontal size={20} strokeWidth={2} aria-hidden />
+          Filter
+          {filterLabel && <span className={styles.filter_dot} aria-hidden />}
+        </Button>
+      }
       desc={
         !data || pokedexes.isLoading
           ? undefined
@@ -123,7 +143,9 @@ const PokedexOverviewPage: React.FC = () => {
       total={candidate.last - candidate.first + 1}
       caught={all.filter((pokemon) => isCaught(pokemon) && inRange(pokemon, candidate)).length}
       active={candidate === region}
-      onSelect={() => filterBy("region", candidate.value, candidate === region)}
+      onSelect={() =>
+        candidate === region ? filterBy(null) : filterBy("region", candidate.value)
+      }
     />
   );
   const classCard = (candidate: (typeof CLASSES)[number]) => {
@@ -136,7 +158,9 @@ const PokedexOverviewPage: React.FC = () => {
         total={members.length}
         caught={members.filter(isCaught).length}
         active={candidate === pokemonClass}
-        onSelect={() => filterBy("class", candidate.value, candidate === pokemonClass)}
+        onSelect={() =>
+          candidate === pokemonClass ? filterBy(null) : filterBy("class", candidate.value)
+        }
       />
     );
   };
@@ -171,21 +195,22 @@ const PokedexOverviewPage: React.FC = () => {
     );
   };
 
-  // Several Pokédexes (a master binder beside Kanto & Johto): theirs are the
-  // big cards, and the regions of the one shown move to a row below.
-  const several = pokedexes.scopes.length > 1;
+  // The filters, in the drawer: the regions of the Pokédex shown (its count),
+  // the finished ones, the rest, and the classes.
   const regions = scope?.regions ?? [];
   const finished = pokedexes.finished;
   const others = REGIONS.filter(
     (candidate) => !regions.includes(candidate) && !finished.includes(candidate),
   );
-  const regionRow = (label: string, entries: (typeof REGIONS)[number][]) =>
-    entries.length > 0 && (
+  const section = (label: string, cards: React.ReactNode[]) =>
+    cards.length > 0 && (
       <Flex direction="column" gap="2">
         <Text size="2" weight="bold" color="gray">
           {label}
         </Text>
-        <div className={styles.more}>{entries.map(regionCard)}</div>
+        <Grid columns="2" gap="2">
+          {cards}
+        </Grid>
       </Flex>
     );
 
@@ -197,50 +222,51 @@ const PokedexOverviewPage: React.FC = () => {
           Every Pokédex binder is finished, so there&apos;s nothing to collect for.{" "}
           <Link to="/binders">Start a new binder</Link> for another region.
         </Text>
-      ) : several ? (
-        <Grid columns="2" gap="3">
-          {pokedexes.scopes.map((candidate) => (
-            <GroupCard
-              key={candidate.id}
-              label={candidate.label}
-              eyebrow={candidate.eyebrow}
-              artwork={candidate.artwork}
-              total={candidate.total}
-              caught={candidate.caught}
-              active={candidate === scope}
-              onSelect={() => pokedexes.show(candidate)}
-            />
-          ))}
-        </Grid>
       ) : (
-        <Grid columns="2" gap="3">
-          {regions.map(regionCard)}
-        </Grid>
+        // Several Pokédexes (a master binder beside Kanto & Johto): a card
+        // each, to pick the one shown.
+        pokedexes.scopes.length > 1 && (
+          <Grid columns="2" gap="3">
+            {pokedexes.scopes.map((candidate) => (
+              <GroupCard
+                key={candidate.id}
+                label={candidate.label}
+                eyebrow={candidate.eyebrow}
+                artwork={candidate.artwork}
+                total={candidate.total}
+                caught={candidate.caught}
+                active={candidate === scope}
+                onSelect={() => pokedexes.show(candidate)}
+              />
+            ))}
+          </Grid>
+        )
       )}
-      {several && regionRow("Regions", regions)}
-      {regionRow("Finished", finished)}
-      {regionRow("Other regions", others)}
-      <Flex direction="column" gap="2">
-        <Text size="2" weight="bold" color="gray">
-          Legends & starters
-        </Text>
-        <div className={cn(styles.more, styles.more__classes)}>{CLASSES.map(classCard)}</div>
-      </Flex>
       <Flex direction="column" gap="3">
-        {pokemonClass && (
-          <Text size="2" color="gray">
-            <Text as="span" size="2" weight="bold" color="inherit">
-              {pokemonClass.plural}:
-            </Text>{" "}
-            {pokemonClass.about}
-          </Text>
-        )}
         <SearchInput
           value={search}
           onValueChange={setSearch}
           label="Search the Pokédex"
           placeholder="Name or number…"
         />
+        {filterLabel && (
+          <Flex direction="column" gap="2" align="start">
+            <button
+              type="button"
+              className={styles.chip}
+              onClick={() => filterBy(null)}
+              aria-label={`Clear the filter: ${filterLabel}`}
+            >
+              {filterLabel}
+              <X size={16} strokeWidth={2} aria-hidden />
+            </button>
+            {pokemonClass && (
+              <Text size="2" color="gray">
+                {pokemonClass.about}
+              </Text>
+            )}
+          </Flex>
+        )}
         <Tabs
           value={tab}
           onValueChange={setTab}
@@ -266,6 +292,27 @@ const PokedexOverviewPage: React.FC = () => {
           ]}
         />
       </Flex>
+      <Drawer
+        open={filtering}
+        onOpenChange={setFiltering}
+        title="Filter"
+        footer={
+          filterLabel && (
+            <Flex direction="column">
+              <Button variant="secondary" onClick={() => filterBy(null)}>
+                {scope ? `Show all of ${scope.label}` : "Clear the filter"}
+              </Button>
+            </Flex>
+          )
+        }
+      >
+        <Flex direction="column" gap="5">
+          {section(scope?.label ?? "Regions", regions.map(regionCard))}
+          {section("Finished", finished.map(regionCard))}
+          {section("Other regions", others.map(regionCard))}
+          {section("Legends & starters", CLASSES.map(classCard))}
+        </Flex>
+      </Drawer>
     </PageLayout>
   );
 };
