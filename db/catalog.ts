@@ -17,8 +17,10 @@ import {
 // what's missing: new sets, images not on this machine's disk (an
 // interrupted run, or a database copied over), and scans TCGdex has added
 // since. The sets of the last 90 days are the exception: TCGdex keeps
-// filling in their cards for weeks, so each run fetches those again. It
-// also counts each set's commons, uncommons and rares, for the pack odds.
+// filling in their cards for weeks, so each run fetches those again, and
+// their cards it hasn't given Pokédex numbers yet are matched to their
+// Pokémon by name meanwhile. It also counts each set's commons, uncommons
+// and rares, for the pack odds.
 //
 // pokemontcg.io's open data fills TCGdex's gaps: scans of older and special
 // cards, logos, and the set symbols (TCGdex lists them, but its server for
@@ -60,9 +62,11 @@ type SetDetail = {
   cardCount: { official?: number };
 };
 type CardBrief = { id: string };
+type SetCards = { cards?: { id: string; name: string }[] };
 type CardDetail = {
   id: string;
   name: string;
+  category?: string;
   localId: string;
   rarity?: string;
   illustrator?: string;
@@ -208,6 +212,21 @@ function cardFields(card: CardDetail) {
 const setCardCount = (set: SetDetail) =>
   isPromo(set.name) ? null : (set.cardCount.official ?? null);
 
+const INSERT_CARD = `insert into catalog_cards (card_set_id, tcgdex_id, name, local_id, rarity,
+    illustrator, has_normal, has_holo, has_reverse, has_first_edition, image_url)
+  values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+const LINK_CARD = `insert or ignore into catalog_card_pokemon (catalog_card_id, pokemon_id)
+  select id, ? from catalog_cards where tcgdex_id = ?`;
+
+// The cards of the sets released in the last RECHECK_DAYS.
+const recentCards = (db: DatabaseSync) =>
+  db
+    .prepare(
+      `select cc.tcgdex_id from catalog_cards cc join card_sets s on s.id = cc.card_set_id
+       where s.released_on >= date('now', ?)`,
+    )
+    .all(`-${RECHECK_DAYS} days`) as { tcgdex_id: string }[];
+
 async function pullCards(db: DatabaseSync, sets: Map<string, number>, skipped: string[]) {
   // Which Pokémon each card shows, from one listing per Pokédex number.
   const { last } = db.prepare("select max(id) as last from pokemon").get() as { last: number };
@@ -234,14 +253,15 @@ async function pullCards(db: DatabaseSync, sets: Map<string, number>, skipped: s
     (id) => getJson<CardDetail>(`${API}/cards/${encodeURIComponent(id)}`),
   );
 
-  const insertCard = db.prepare(
-    `insert into catalog_cards (card_set_id, tcgdex_id, name, local_id, rarity, illustrator,
-       has_normal, has_holo, has_reverse, has_first_edition, image_url)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
-  const link = db.prepare(
-    `insert or ignore into catalog_card_pokemon (catalog_card_id, pokemon_id)
-     select id, ? from catalog_cards where tcgdex_id = ?`,
+  const insertCard = db.prepare(INSERT_CARD);
+  const link = db.prepare(LINK_CARD);
+  // A recent card's Pokémon are TCGdex's once it numbers the card, in place
+  // of the ones its name gave it (pullUnnumbered).
+  const recent = new Set(recentCards(db).map((card) => card.tcgdex_id));
+  const unlinkOthers = db.prepare(
+    `delete from catalog_card_pokemon
+     where catalog_card_id = (select id from catalog_cards where tcgdex_id = ?)
+       and pokemon_id not in (select value from json_each(?))`,
   );
   let added = 0;
   transaction(db, () => {
@@ -254,6 +274,7 @@ async function pullCards(db: DatabaseSync, sets: Map<string, number>, skipped: s
     // Every listing, not just the new cards: a later Pokédex number can
     // join an old card.
     for (const [tcgdexId, pokemonIds] of pokemonByCard) {
+      if (recent.has(tcgdexId)) unlinkOthers.run(tcgdexId, JSON.stringify(pokemonIds));
       for (const pokemonId of pokemonIds) link.run(pokemonId, tcgdexId);
     }
   });
@@ -273,6 +294,88 @@ async function pullCards(db: DatabaseSync, sets: Map<string, number>, skipped: s
   });
 }
 
+// Case- and accent-blind, and "Farfetch’d" is "Farfetch'd".
+const foldName = (name: string) =>
+  name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase().trim();
+
+// The Pokémon a card's name gives: the name of a card TCGdex has numbered
+// ("Heat Rotom", "Mewtwo & Mew-GX"), else less "Mega " and " ex", a
+// Pokémon's name ("Mega Golisopod ex"). Undefined when it can't tell, or a
+// name has meant different Pokémon.
+function pokemonByName(db: DatabaseSync) {
+  const known = new Map<string, string | null>();
+  const add = (name: string, pokemonIds: number[]) => {
+    const key = foldName(name);
+    const ids = pokemonIds.sort((a, b) => a - b).join(",");
+    const before = known.get(key);
+    known.set(key, before === undefined || before === ids ? ids : null);
+  };
+  const pokemon = db.prepare("select id, name from pokemon").all() as { id: number; name: string }[];
+  for (const row of pokemon) add(row.name, [row.id]);
+  const cards = db
+    .prepare(
+      `select cc.name, group_concat(cp.pokemon_id) as ids
+       from catalog_cards cc join catalog_card_pokemon cp on cp.catalog_card_id = cc.id
+       group by cc.id`,
+    )
+    .all() as { name: string; ids: string }[];
+  for (const card of cards) add(card.name, card.ids.split(",").map(Number));
+
+  return (name: string) => {
+    for (const candidate of [name, name.replace(/^Mega /, "").replace(/ ex$/, "")]) {
+      const ids = known.get(foldName(candidate));
+      if (ids === null) return undefined;
+      if (ids !== undefined) return ids.split(",").map(Number);
+    }
+    return undefined;
+  };
+}
+
+// TCGdex lists a new set's cards weeks before it gives them Pokédex numbers
+// (Delta Reign: none a month after its release), and pullCards finds cards
+// by number. Until then a recent set's Pokémon cards are matched by name,
+// and nothing looser: a card under the wrong Pokémon is worse than a few
+// weeks without it. Trainers and Energy match no Pokémon's name.
+async function pullUnnumbered(db: DatabaseSync, sets: Map<string, number>) {
+  const recentSets = db
+    .prepare("select tcgdex_id from card_sets where released_on >= date('now', ?)")
+    .all(`-${RECHECK_DAYS} days`) as { tcgdex_id: string }[];
+  const listings = await eachLimited("recent sets", recentSets, (set) =>
+    findJson<SetCards>(`${API}/sets/${encodeURIComponent(set.tcgdex_id)}`),
+  );
+  const known = new Set(
+    (db.prepare("select tcgdex_id from catalog_cards").all() as { tcgdex_id: string }[])
+      .map((row) => row.tcgdex_id),
+  );
+  const pokemonOf = pokemonByName(db);
+  const matched = new Map<string, number[]>();
+  let unmatched = 0;
+  for (const card of listings.flatMap((listing) => listing?.cards ?? [])) {
+    if (known.has(card.id)) continue;
+    const pokemonIds = pokemonOf(card.name);
+    if (pokemonIds) matched.set(card.id, pokemonIds);
+    else unmatched++;
+  }
+  const details = await eachLimited("cards by name", [...matched.keys()], (id) =>
+    findJson<CardDetail>(`${API}/cards/${encodeURIComponent(id)}`),
+  );
+
+  const insertCard = db.prepare(INSERT_CARD);
+  const link = db.prepare(LINK_CARD);
+  let added = 0;
+  transaction(db, () => {
+    for (const card of details) {
+      if (card?.category !== "Pokemon") continue;
+      const setId = sets.get(card.set.id);
+      if (setId === undefined) continue;
+      insertCard.run(setId, ...cardFields(card));
+      for (const pokemonId of matched.get(card.id)!) link.run(pokemonId, card.id);
+      added++;
+    }
+  });
+  console.log(`cards by name: ${added} new, ${unmatched} others left (Trainers, Energy, unknown names)`);
+}
+
 // The recent sets and their cards, fetched again: TCGdex lists a new set
 // before it's finished (every card in normal only, no illustrators), and a
 // row is otherwise written once, when it's new.
@@ -281,12 +384,7 @@ async function recheckRecent(db: DatabaseSync) {
   const sets = db
     .prepare("select tcgdex_id from card_sets where released_on >= date('now', ?)")
     .all(since) as { tcgdex_id: string }[];
-  const cards = db
-    .prepare(
-      `select cc.tcgdex_id from catalog_cards cc join card_sets s on s.id = cc.card_set_id
-       where s.released_on >= date('now', ?)`,
-    )
-    .all(since) as { tcgdex_id: string }[];
+  const cards = recentCards(db);
   const setDetails = await eachLimited("recent sets", sets, (set) =>
     findJson<SetDetail>(`${API}/sets/${encodeURIComponent(set.tcgdex_id)}`),
   );
@@ -543,6 +641,7 @@ export async function pullCatalog() {
   try {
     const { sets, skipped } = await pullSets(db);
     await pullCards(db, sets, skipped);
+    await pullUnnumbered(db, sets);
     await recheckRecent(db);
     await countRarities(db);
     const ptcg = await loadPtcg(db);

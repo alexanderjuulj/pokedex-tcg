@@ -228,8 +228,9 @@ pnpm catalog:pull
 
 A new set can take a few days after its release to appear here, and its
 cards' details (which versions were printed, the illustrators) keep filling
-in for a few weeks. Each pull checks the sets of the last 90 days again, so
-pulling early is fine.
+in for a few weeks. TCGdex can also take weeks to say which Pokémon each
+card shows, so until it does, the pull goes by the card's name. Each pull
+checks the sets of the last 90 days again, so pulling early is fine.
 
 **A new version of the app.** Stop the app first (Control C), then:
 
