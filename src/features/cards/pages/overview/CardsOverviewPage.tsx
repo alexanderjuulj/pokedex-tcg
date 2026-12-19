@@ -1,6 +1,6 @@
 import type React from "react";
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   AlertDialog,
   Button,
@@ -22,6 +22,7 @@ import {
   useGoneCards,
   useOrigins,
   useOwnedCards,
+  usePurchaseItems,
   useTableMutations,
   type Card,
   type Origin,
@@ -29,11 +30,13 @@ import {
 import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 import { useFormDialog } from "@/hooks/useFormDialog";
 import { useTabParam } from "@/hooks/useTabParam";
-import { fold, formatDay } from "@/lib/utils";
+import { cn, fold, formatDay } from "@/lib/utils";
 import { CardGrid } from "@/features/cards/components";
 import { ADDED_DAYS_LISTED } from "@/features/cards/constants";
+import { BY_HAND, eraLabel, eraOf, erasOf, setsOf } from "@/features/cards/eras";
 import { addedOn, untold } from "@/features/cards/origins";
 import { GroupCard } from "@/features/pokedex/components";
+import { pulledFromGroups, pulledFromLabel } from "@/features/spending/spending";
 import { CameFromDialog, OriginDialog, type CameFromDefaults } from "./components";
 import styles from "./CardsOverview.module.scss";
 
@@ -48,6 +51,7 @@ const CardsOverviewPage: React.FC = () => {
   const { data, isLoading, error } = useOwnedCards();
   const gone = useGoneCards();
   const origins = useOrigins();
+  const purchaseItems = usePurchaseItems();
   const [search, setSearch] = useState("");
   const [tab, setTab] = useTabParam(TABS);
   const [params, setParams] = useSearchParams();
@@ -60,14 +64,15 @@ const CardsOverviewPage: React.FC = () => {
   const goneCards = gone.data ?? [];
 
   // One filter at a time, picked in the Filter drawer: where the cards came
-  // from (?from= an origin, packs or none) or the day they were added
-  // (?added=), to find the cards logged in one sitting.
-  const filterBy = (param: "from" | "added" | null, value?: string) => {
+  // from (?from= an origin, or none), what they were pulled from (?pulled=
+  // a set bought, or a mix by its name: pulledFromGroups), the era they were
+  // printed in (?era=, narrowed to one of its sets by ?set=) or the day they
+  // were added (?added=), to find the cards logged in one sitting.
+  const filterBy = (param: "from" | "pulled" | "era" | "added" | null, value?: string) => {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        next.delete("from");
-        next.delete("added");
+        for (const key of ["from", "pulled", "era", "set", "added"]) next.delete(key);
         if (param && value) next.set(param, value);
         return next;
       },
@@ -75,30 +80,52 @@ const CardsOverviewPage: React.FC = () => {
     );
     setFiltering(false);
   };
+  // Within an era, one of its sets, or the whole era again.
+  const pickSet = (name: string | null) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (name) next.set("set", name);
+        else next.delete("set");
+        return next;
+      },
+      { replace: true },
+    );
   const fromParam = params.get("from");
   const origin = origins.data?.find((candidate) => String(candidate.id) === fromParam) ?? null;
-  const from = origin ? "origin" : fromParam === "packs" || fromParam === "none" ? fromParam : null;
+  const from = origin ? "origin" : fromParam === "none" ? fromParam : null;
+  const pulledGroups = pulledFromGroups(purchaseItems.data ?? []);
+  const pulled = from ? null : (pulledGroups.find((group) => group.key === params.get("pulled")) ?? null);
+  const pulledLines = new Set(pulled?.items.map((item) => item.id));
+  const era = !from && !pulled ? params.get("era") : null;
+  const printedSet = era ? params.get("set") : null;
   const addedParam = params.get("added");
-  const added = !from && addedParam && DAY.test(addedParam) ? addedParam : null;
+  const added = !from && !pulled && !era && addedParam && DAY.test(addedParam) ? addedParam : null;
   const filterLabel =
     origin?.name ??
-    (from === "packs"
-      ? "From packs you bought"
-      : from === "none"
-        ? "Not said where from"
-        : added
-          ? `Added ${formatDay(added)}`
-          : null);
+    (from === "none"
+      ? "Not said where from"
+      : pulled
+        ? `Pulled from ${pulled.label}`
+        : era
+          ? era === BY_HAND
+            ? eraLabel(era)
+            : `Printed in ${era}`
+          : added
+            ? `Added ${formatDay(added)}`
+            : null);
   const inFilter = (card: Card) =>
     origin
       ? card.origin_id === origin.id
-      : from === "packs"
-        ? card.purchase_item_id !== null
-        : from === "none"
-          ? untold(card)
-          : added
-            ? addedOn(card) === added
-            : true;
+      : from === "none"
+        ? untold(card)
+        : pulled
+          ? pulledLines.has(card.purchase_item_id)
+          : era
+            ? eraOf(card) === era && (!printedSet || card.set_name === printedSet)
+            : added
+              ? addedOn(card) === added
+              : true;
 
   const deleteOrigin = useConfirmDelete<Origin>({
     remove: async (deleted) => {
@@ -132,7 +159,7 @@ const CardsOverviewPage: React.FC = () => {
     />
   );
 
-  if (isLoading || gone.isLoading || origins.isLoading) {
+  if (isLoading || gone.isLoading || origins.isLoading || purchaseItems.isLoading) {
     return (
       <PageLayout>
         {header}
@@ -141,7 +168,7 @@ const CardsOverviewPage: React.FC = () => {
     );
   }
 
-  const failed = error ?? gone.error ?? origins.error;
+  const failed = error ?? gone.error ?? origins.error ?? purchaseItems.error;
   if (failed) {
     return (
       <PageLayout>
@@ -166,7 +193,15 @@ const CardsOverviewPage: React.FC = () => {
       (card) =>
         inFilter(card) &&
         (!query ||
-          [card.name, card.pokemon_name, card.set_name, card.location, card.gone_to, card.origin_name].some(
+          [
+            card.name,
+            card.pokemon_name,
+            card.set_name,
+            card.series,
+            card.location,
+            card.gone_to,
+            card.origin_name,
+          ].some(
             (text) => text && fold(text).includes(query),
           )),
     );
@@ -182,18 +217,27 @@ const CardsOverviewPage: React.FC = () => {
 
   // The cards shown that don't say where they came from yet, to say it for
   // all of them at once: the ones added in one sitting from an old
-  // collection. An origin's cards and the packs' already say.
+  // collection. An origin's cards and the purchases' already say.
   const shown = [...matching(cards), ...matching(goneCards)];
-  const toTell = filterLabel && !origin && from !== "packs" ? shown.filter(untold) : [];
-  const which = query ? `matching "${search.trim()}"` : added ? `added on ${formatDay(added)}` : null;
+  const toTell = filterLabel && !origin && !pulled ? shown.filter(untold) : [];
+  const which = query
+    ? `matching "${search.trim()}"`
+    : printedSet
+      ? `from ${printedSet}`
+      : era && era !== BY_HAND
+        ? `printed in ${era}`
+        : added
+          ? `added on ${formatDay(added)}`
+          : null;
   const tell = () =>
     cameFromDialog.edit(toTell, {
       about: `${which ? `The ${cardCount(toTell.length)} ${which}` : `These ${cardCount(toTell.length)}`} don't say where they came from yet.`,
       leftOut: shown.length - toTell.length,
     });
 
-  // The filters, in the drawer: where the cards came from, and the days the
-  // latest were added. Counted in the collection.
+  // The filters, in the drawer: where the cards came from, what they were
+  // pulled from, and the days the latest were added. Counted in the
+  // collection.
   const group = (
     key: string,
     label: string,
@@ -211,9 +255,8 @@ const CardsOverviewPage: React.FC = () => {
       onSelect={onSelect}
     />
   );
-  const toggle = (param: "from" | "added", value: string, active: boolean) =>
+  const toggle = (param: "from" | "pulled" | "era" | "added", value: string, active: boolean) =>
     active ? filterBy(null) : filterBy(param, value);
-  const fromPacks = cards.filter((card) => card.purchase_item_id !== null);
   const notSaid = cards.filter(untold);
   const cameFrom = [
     ...(origins.data ?? []).map((candidate) => {
@@ -226,13 +269,38 @@ const CardsOverviewPage: React.FC = () => {
         () => toggle("from", String(candidate.id), active),
       );
     }),
-    ...(fromPacks.length
-      ? [group("packs", "Packs you bought", fromPacks, from === "packs", () => toggle("from", "packs", from === "packs"))]
-      : []),
     ...(notSaid.length
       ? [group("none", "Not said", notSaid, from === "none", () => toggle("from", "none", from === "none"))]
       : []),
   ];
+  // Each set bought (its lines together) or mix, newest bought first; the
+  // ones with no cards logged yet (packs not opened) are left out.
+  const pulledFrom = pulledGroups.flatMap((candidate) => {
+    const lines = new Set(candidate.items.map((item) => item.id));
+    const members = cards.filter((card) => lines.has(card.purchase_item_id));
+    const active = candidate === pulled;
+    return members.length
+      ? [group(candidate.key, candidate.label, members, active, () => toggle("pulled", candidate.key, active))]
+      : [];
+  });
+  // The eras printed in, newest first, each with its years.
+  const printedIn = erasOf(cards).map((candidate) => {
+    const active = candidate.key === era;
+    return (
+      <GroupCard
+        key={candidate.key}
+        label={candidate.label}
+        eyebrow={candidate.years}
+        artwork={artworkOf(candidate.cards)}
+        total={candidate.cards.length}
+        detail={cardCount(candidate.cards.length)}
+        active={active}
+        onSelect={() => toggle("era", candidate.key, active)}
+      />
+    );
+  });
+  // An era's sets, to narrow it down to one, in the order they came out.
+  const eraSets = era ? setsOf(cards.filter((card) => eraOf(card) === era)) : [];
   const days = [...new Set(cards.map(addedOn))].slice(0, ADDED_DAYS_LISTED);
   const section = (label: string, groups: React.ReactNode[]) =>
     groups.length > 0 && (
@@ -270,6 +338,40 @@ const CardsOverviewPage: React.FC = () => {
               )}
             </Flex>
             {origin?.notes && <p className={styles.story}>{origin.notes}</p>}
+            {/* An era's sets: tap one to see only its cards, again for the
+                whole era. */}
+            {eraSets.length > 1 && (
+              <Flex wrap="wrap" gap="2">
+                {eraSets.map((set) => {
+                  const active = set.name === printedSet;
+                  return (
+                    <button
+                      key={set.name}
+                      type="button"
+                      className={cn(styles.set, active && styles.set__active)}
+                      aria-pressed={active}
+                      onClick={() => pickSet(active ? null : set.name)}
+                    >
+                      {set.name}
+                      <span className={styles.set_count}>{set.count}</span>
+                    </button>
+                  );
+                })}
+              </Flex>
+            )}
+            {/* What was bought of it, each line to its purchase. */}
+            {pulled && (
+              <Flex direction="column" gap="1">
+                {pulled.items
+                  .filter((item) => item.card_count)
+                  .map((item) => (
+                    <Text key={item.id} size="2">
+                      <Link to={`/spending/${item.purchase_id}`}>{pulledFromLabel(item)}</Link>
+                      {` · ${cardCount(item.card_count!)}`}
+                    </Text>
+                  ))}
+              </Flex>
+            )}
             {toTell.length > 0 && (
               <Button variant="secondary" onClick={tell}>
                 Say where they came from
@@ -315,6 +417,8 @@ const CardsOverviewPage: React.FC = () => {
       >
         <Flex direction="column" gap="5">
           {section("Came from", cameFrom)}
+          {section("Pulled from", pulledFrom)}
+          {section("Printed in", printedIn)}
           {section(
             "Added",
             days.map((day) =>

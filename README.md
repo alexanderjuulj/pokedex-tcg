@@ -331,7 +331,11 @@ Then start the app again.
   a trade. Pick it under Came from when you add the card, or pick Somewhere
   new… and give it a name. The next cards you add start at the same one,
   so you can log a whole collection card by card. On Cards, Filter shows
-  the cards by where they came from, or by the day they were added. To say
+  the cards by where they came from, by what they were pulled from (each
+  set you bought, say every 30th Celebration card from a bundle and a tin,
+  with the purchases listed), by the era they were printed in (Base,
+  1999–2000, then narrowed to one of its sets: Base Set, Jungle, Base Set
+  2…), or by the day they were added. To say
   where a whole batch came from afterwards, filter by the day you added
   them and tap Say where they came from: it covers the cards shown that
   don't say yet. Each one can tell its story (whose cards they were, where

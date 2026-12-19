@@ -117,6 +117,27 @@ export function spendingBySet(items: PurchaseItem[]): SetSpending[] {
     .sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name));
 }
 
+// The purchase lines by what was bought, for the Cards page's "Pulled
+// from": a set's lines together (30th Celebration: a bundle and a tin), a
+// line of no set (a mix) by its title. Newest bought first, as items come.
+export type PulledFromGroup = { key: string; label: string; items: PurchaseItem[] };
+
+export function pulledFromGroups(items: PurchaseItem[]): PulledFromGroup[] {
+  const groups = new Map<string, PulledFromGroup>();
+  for (const item of items) {
+    const ofSet = item.card_set_id !== null;
+    const key = ofSet ? String(item.card_set_id) : `name:${itemTitle(item)}`;
+    const group = groups.get(key) ?? {
+      key,
+      label: ofSet ? (item.set_name ?? "A set") : itemTitle(item),
+      items: [],
+    };
+    group.items.push(item);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
 // "Surging Sparks Elite Trainer Box · 10 Nov · Cardmarket", for picking it.
 export const pulledFromLabel = (item: PurchaseItem) =>
   [itemTitle(item), formatDate(item.bought_on), item.shop].filter(Boolean).join(" · ");
