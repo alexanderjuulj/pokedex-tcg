@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import {
   BINDER_INVALIDATES,
   CARD_INVALIDATES,
+  ORIGIN_INVALIDATES,
   PURCHASE_INVALIDATES,
 } from "@/constants/invalidates";
 
@@ -34,6 +35,9 @@ export type PokedexPocket = Tables<"pokedex_pockets">;
 export type Purchase = Tables<"purchase_overview">;
 // A line of a purchase (3 boosters of a set), with its share of the shipping.
 export type PurchaseItem = Tables<"purchase_item_overview">;
+// Where cards came from, when not from a pack you logged: an old collection,
+// a gift, a trade, with its story.
+export type Origin = Tables<"origins">;
 // The collection's choices, in one row (id 1): the currency.
 export type Settings = Tables<"settings">;
 
@@ -227,6 +231,14 @@ export function usePurchaseCards(purchaseId: number) {
   });
 }
 
+// Where cards came from, by name. A handful, fetched whole.
+export function useOrigins() {
+  return useQuery({
+    queryKey: ["origins"],
+    queryFn: () => api.list("origins", { order: ["name"] }),
+  });
+}
+
 // The one row of settings. They hardly change, so the cache keeps them.
 export function useSettings() {
   return useQuery({
@@ -263,6 +275,7 @@ const TABLE_LABELS: Record<TableName, string> = {
   catalog_card_pokemon: "Catalogue link",
   purchases: "Purchase",
   purchase_items: "Purchase line",
+  origins: "Origin",
   settings: "Settings",
 };
 
@@ -349,6 +362,29 @@ export function usePutInBinder() {
         ),
       ),
     meta: { errorMessage: "Could not put the card in the binder" },
+  });
+}
+
+// Says where several cards came from (server/rpc.ts): an origin, none
+// (origin_id null), or a new one, found by its name if it's already there.
+export type CardOriginSave = {
+  card_ids: number[];
+  origin_id?: number | null;
+  new_origin?: { name: string; notes: string | null };
+};
+
+export function useSetCardOrigin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (values: CardOriginSave) =>
+      api.rpc<{ origin_id: number | null; count: number }>("set_card_origin", values),
+    onSuccess: () =>
+      Promise.all(
+        ORIGIN_INVALIDATES.map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
+    meta: { errorMessage: "Could not say where the cards came from" },
   });
 }
 

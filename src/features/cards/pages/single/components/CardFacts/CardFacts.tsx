@@ -67,6 +67,15 @@ const CardFacts: React.FC<CardFactsProps> = ({ card, place, pulledFrom }) => {
           ] as [string, React.ReactNode],
         ]
       : []),
+    // An old collection, a gift: its cards on the Cards page, with its story.
+    ...(card.origin_id
+      ? [
+          [
+            "Came from",
+            <Link to={`/cards?from=${card.origin_id}`}>{card.origin_name}</Link>,
+          ] as [string, React.ReactNode],
+        ]
+      : []),
     ["Added", formatDate(card.created_at!.slice(0, 10))],
   ];
 

@@ -16,11 +16,13 @@ import {
 import { CARD_INVALIDATES } from "@/constants/invalidates";
 import {
   useCatalogCardPokemon,
+  useOrigins,
   useOwnedCards,
   usePokedex,
   usePurchaseItems,
   usePutInBinder,
   usePutInPocket,
+  useSetCardOrigin,
   useTableMutations,
   type CatalogCard,
   type OwnedCard,
@@ -35,6 +37,7 @@ import {
 } from "../../constants";
 import { pulledFromChoices } from "@/features/spending/spending";
 import { useBinderLayout } from "@/features/binders/hooks";
+import { carriedOrigin, NEW_ORIGIN, originItems } from "../../origins";
 import { placementChoices, type Placement } from "../../placement";
 import type { CardFinish } from "../../types";
 import CardImage from "../CardImage/CardImage";
@@ -144,6 +147,17 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
   );
   const purchaseItem = pickedPurchase ?? pulledFrom.initial;
 
+  // Where it came from, when not from a purchase: an old collection, a gift.
+  // Until one is picked, the one it has, or for a new card the one the card
+  // added just before it came from (logging a collection card by card).
+  const origins = useOrigins();
+  const setCardOrigin = useSetCardOrigin();
+  const [pickedOrigin, setPickedOrigin] = useState<string | null>(null);
+  const [newOrigin, setNewOrigin] = useState("");
+  const startOrigin = card ? card.origin_id : carriedOrigin(owned.data?.[0], origins.data ?? []);
+  const origin = pickedOrigin ?? (startOrigin === null ? "none" : String(startOrigin));
+  const fromPurchase = purchaseItem !== "none";
+
   // A tag-team card counts for one of the Pokémon on it.
   const pokedex = usePokedex();
   const onCard = useCatalogCardPokemon(
@@ -173,7 +187,9 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
       // Where it's kept outside the binders.
       location: placement === "none" ? emptyToNull(location) : null,
       notes: emptyToNull(notes),
-      purchase_item_id: purchaseItem === "none" ? null : Number(purchaseItem),
+      purchase_item_id: fromPurchase ? Number(purchaseItem) : null,
+      // A new origin is made after the save, by its name (set_card_origin).
+      origin_id: fromPurchase || origin === "none" || origin === NEW_ORIGIN ? null : Number(origin),
       ...(!printed && {
         name: cardName.trim(),
         set_name: emptyToNull(cardSet),
@@ -196,6 +212,12 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
           catalog_card_id: printed?.catalogCardId ?? null,
         });
         id = saved.id;
+      }
+      if (!fromPurchase && origin === NEW_ORIGIN) {
+        await setCardOrigin.mutateAsync({
+          card_ids: [id],
+          new_origin: { name: newOrigin.trim(), notes: null },
+        });
       }
       if (plan.then && "pocket" in plan.then) {
         await putInPocket.mutateAsync({ card_id: id, binder_id: plan.then.pocket });
@@ -306,6 +328,29 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
           />
         </Field>
       )}
+      {/* A card from a pack you logged came from there; any other can say
+          where: an old collection, a gift, a trade. */}
+      {!fromPurchase && (
+        <Field label="Came from">
+          <Select
+            value={origin}
+            onValueChange={setPickedOrigin}
+            items={originItems(origins.data ?? [], { withNone: true })}
+            searchable={(origins.data?.length ?? 0) > 8}
+            required
+          />
+        </Field>
+      )}
+      {!fromPurchase && origin === NEW_ORIGIN && (
+        <Field label="Where">
+          <Input
+            value={newOrigin}
+            onChange={(e) => setNewOrigin(e.target.value)}
+            placeholder="My childhood cards, a gift from Grandma…"
+            required
+          />
+        </Field>
+      )}
       {(!printed || printed.hasFirstEdition) && (
         <Checkbox label="1st edition" checked={firstEdition} onCheckedChange={setFirstEdition} />
       )}
@@ -313,14 +358,18 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
         <Textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Where it came from, who gave it…"
+          placeholder="Who pulled it, what makes it special…"
         />
       </Field>
       <Flex direction={{ initial: "column", xs: "row" }}>
         <Button
           type="submit"
           disabled={
-            create.isPending || update.isPending || putInPocket.isPending || putInBinder.isPending
+            create.isPending ||
+            update.isPending ||
+            putInPocket.isPending ||
+            putInBinder.isPending ||
+            setCardOrigin.isPending
           }
         >
           {card ? "Save" : "Add card"}

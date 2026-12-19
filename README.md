@@ -326,6 +326,17 @@ Then start the app again.
   was a Pokémon's card in the Pokédex, your oldest other card of that
   Pokémon takes the slot (or the Pokémon is missing again). Bring it back
   from the same menu if a trade falls through.
+- **Where a card came from:** a card that wasn't pulled from a pack you
+  logged can say where it came from: an old collection come back, a gift,
+  a trade. Pick it under Came from when you add the card, or pick Somewhere
+  new… and give it a name. The next cards you add start at the same one,
+  so you can log a whole collection card by card. On Cards, Filter shows
+  the cards by where they came from, or by the day they were added. To say
+  where a whole batch came from afterwards, filter by the day you added
+  them and tap Say where they came from: it covers the cards shown that
+  don't say yet. Each one can tell its story (whose cards they were, where
+  they've been), shown above its cards; rename or delete it from the ⋮
+  next to it.
 - **Sets** show how many of the Pokémon you still need are in each one, to
   help you pick which packs to open. Sort them by Most needed, and limit
   them to a period (the last 2 years, since 2020…): the oldest sets hold

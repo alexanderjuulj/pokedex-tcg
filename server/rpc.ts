@@ -232,3 +232,39 @@ rpc.post("/save_purchase", async (c) => {
   });
   return c.json({ id });
 });
+
+// Says where several cards came from at once (the cards added in one sitting
+// from an old collection), all or none. origin_id null says nothing; a
+// new_origin { name, notes } is made first, or found by its name.
+rpc.post("/set_card_origin", async (c) => {
+  const values = await body(c);
+  if (!Array.isArray(values.card_ids) || !values.card_ids.length) {
+    throw new ApiError(400, "card_ids: expected a non-empty array");
+  }
+  const cardIds = values.card_ids.map((value: unknown, index) => integer(value, `card_ids[${index}]`));
+  let originId = values.origin_id == null ? null : integer(values.origin_id, "origin_id");
+  const fresh = values.new_origin as Record<string, unknown> | null | undefined;
+  if (fresh != null && typeof fresh !== "object") throw new ApiError(400, "new_origin: expected an object");
+  const name = fresh ? optionalText(fresh.name, "new_origin.name") : null;
+  if (fresh && !name) throw new ApiError(400, "new_origin.name: expected a name");
+
+  transaction(db, () => {
+    if (name) {
+      const found = db.prepare("select id from origins where name = ?").get(name) as
+        | { id: number }
+        | undefined;
+      originId =
+        found?.id ??
+        Number(
+          db
+            .prepare("insert into origins (name, notes) values (?, ?)")
+            .run(name, optionalText(fresh!.notes, "new_origin.notes")).lastInsertRowid,
+        );
+    }
+    const update = db.prepare("update cards set origin_id = ? where id = ?");
+    for (const cardId of cardIds) {
+      if (!update.run(originId, cardId).changes) throw new ApiError(404, `cards/${cardId} not found`);
+    }
+  });
+  return c.json({ origin_id: originId, count: cardIds.length });
+});

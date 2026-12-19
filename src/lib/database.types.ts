@@ -136,6 +136,7 @@ export type Database = {
           sold_for: number | null;
           created_at: string;
           updated_at: string;
+          origin_id: number | null;
         };
         Insert: {
           id?: never;
@@ -163,6 +164,7 @@ export type Database = {
           sold_for?: number | null;
           created_at?: string;
           updated_at?: string;
+          origin_id?: number | null;
         };
         Update: {
           id?: never;
@@ -190,6 +192,7 @@ export type Database = {
           sold_for?: number | null;
           created_at?: string;
           updated_at?: string;
+          origin_id?: number | null;
         };
       };
       catalog_card_pokemon: {
@@ -254,6 +257,29 @@ export type Database = {
           has_first_edition?: boolean;
           image_url?: string | null;
           has_image?: boolean;
+        };
+      };
+      origins: {
+        Row: {
+          id: number;
+          name: string;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: never;
+          name: string;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: never;
+          name?: string;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
         };
       };
       pokemon: {
@@ -459,6 +485,8 @@ export type Database = {
           kept_outside: boolean | null;
           purchase_item_id: number | null;
           purchase_id: number | null;
+          origin_id: number | null;
+          origin_name: string | null;
           gone_on: string | null;
           gone_how: string | null;
           gone_to: string | null;
@@ -503,6 +531,8 @@ export type Database = {
           kept_outside: boolean | null;
           purchase_item_id: number | null;
           purchase_id: number | null;
+          origin_id: number | null;
+          origin_name: string | null;
           gone_on: string | null;
           gone_how: string | null;
           gone_to: string | null;
@@ -547,6 +577,8 @@ export type Database = {
           kept_outside: boolean | null;
           purchase_item_id: number | null;
           purchase_id: number | null;
+          origin_id: number | null;
+          origin_name: string | null;
           gone_on: string | null;
           gone_how: string | null;
           gone_to: string | null;

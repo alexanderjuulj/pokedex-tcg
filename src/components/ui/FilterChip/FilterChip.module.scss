@@ -1,17 +1,9 @@
-// The dot on the Filter button while a filter is on.
-.filter_dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--br-rounded);
-  background: var(--clr-primary);
-}
-
-// The filter on, under the search: tap to clear it.
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   min-height: var(--tap-size);
+  max-width: 100%;
   padding: 0.375rem 0.75rem 0.375rem 1rem;
   border: var(--bw-primary) solid var(--clr-primary);
   border-radius: var(--br-rounded);
@@ -19,10 +11,12 @@
   color: var(--text-clr);
   font-size: var(--fs-sm);
   font-weight: var(--fw-semi-bold);
+  text-align: left;
   cursor: pointer;
   touch-action: manipulation;
 
   svg {
+    flex-shrink: 0;
     color: var(--clr-primary);
   }
 }

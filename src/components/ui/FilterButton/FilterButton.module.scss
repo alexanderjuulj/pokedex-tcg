@@ -1,0 +1,7 @@
+// The dot on the Filter button while a filter is on.
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--br-rounded);
+  background: var(--clr-primary);
+}

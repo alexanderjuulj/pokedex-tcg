@@ -43,5 +43,9 @@ export const PURCHASE_INVALIDATES = [
   "card_details",
 ];
 
+// An origin's name shows on its cards; a deleted one leaves them saying
+// nothing about where they came from.
+export const ORIGIN_INVALIDATES = ["origins", "owned_cards", "card_details", "gone_cards"];
+
 // The currency shows on every amount, but they all read it from this query.
 export const SETTINGS_INVALIDATES = ["settings"];

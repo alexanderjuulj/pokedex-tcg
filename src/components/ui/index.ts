@@ -20,6 +20,8 @@ export { default as DropdownMenu } from "./DropdownMenu/DropdownMenu";
 export type { DropdownMenuItem } from "./DropdownMenu/DropdownMenu";
 export { default as EmptyState } from "./EmptyState/EmptyState";
 export { default as Field } from "./Field/Field";
+export { default as FilterButton } from "./FilterButton/FilterButton";
+export { default as FilterChip } from "./FilterChip/FilterChip";
 export { default as Form } from "./Form/Form";
 export { default as Input } from "./Input/Input";
 export { default as SearchInput } from "./SearchInput/SearchInput";

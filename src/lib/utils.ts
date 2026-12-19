@@ -36,7 +36,8 @@ export function formatDate(value: string | null | undefined): string {
   });
 }
 
-function toIsoDate(date: Date): string {
+// A moment's calendar day as "YYYY-MM-DD", in local time.
+export function toIsoDate(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

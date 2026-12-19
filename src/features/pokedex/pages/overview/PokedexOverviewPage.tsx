@@ -1,11 +1,12 @@
 import type React from "react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { SlidersHorizontal, X } from "lucide-react";
 import {
   Button,
   Drawer,
   EmptyState,
+  FilterButton,
+  FilterChip,
   Flex,
   Grid,
   SearchInput,
@@ -22,7 +23,6 @@ import { GroupCard } from "@/features/pokedex/components";
 import { CLASSES, REGIONS } from "@/features/pokedex/constants";
 import { usePokedexes } from "@/features/pokedex/hooks";
 import { PokedexGrid } from "./components";
-import styles from "./PokedexOverview.module.scss";
 
 const TABS = ["all", "caught", "missing"];
 
@@ -78,17 +78,7 @@ const PokedexOverviewPage: React.FC = () => {
   const header = (
     <PageHeader
       headline="Pokédex"
-      actions={
-        <Button
-          variant="secondary"
-          onClick={() => setFiltering(true)}
-          aria-label={filterLabel ? `Filter, now ${filterLabel}` : "Filter"}
-        >
-          <SlidersHorizontal size={20} strokeWidth={2} aria-hidden />
-          Filter
-          {filterLabel && <span className={styles.filter_dot} aria-hidden />}
-        </Button>
-      }
+      actions={<FilterButton active={filterLabel} onClick={() => setFiltering(true)} />}
       desc={
         !data || pokedexes.isLoading
           ? undefined
@@ -251,15 +241,7 @@ const PokedexOverviewPage: React.FC = () => {
         />
         {filterLabel && (
           <Flex direction="column" gap="2" align="start">
-            <button
-              type="button"
-              className={styles.chip}
-              onClick={() => filterBy(null)}
-              aria-label={`Clear the filter: ${filterLabel}`}
-            >
-              {filterLabel}
-              <X size={16} strokeWidth={2} aria-hidden />
-            </button>
+            <FilterChip label={filterLabel} onClear={() => filterBy(null)} />
             {pokemonClass && (
               <Text size="2" color="gray">
                 {pokemonClass.about}
