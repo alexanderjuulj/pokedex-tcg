@@ -37,6 +37,7 @@ import {
 } from "../../constants";
 import { pulledFromChoices } from "@/features/spending/spending";
 import { useBinderLayout } from "@/features/binders/hooks";
+import { justAdded } from "../../carry";
 import { carriedOrigin, NEW_ORIGIN, originItems } from "../../origins";
 import { placementChoices, type Placement } from "../../placement";
 import type { CardFinish } from "../../types";
@@ -111,7 +112,6 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
   const [finish, setFinish] = useState<string>(card?.finish ?? finishes[0]);
   const [firstEdition, setFirstEdition] = useState(card?.first_edition ?? false);
   const [condition, setCondition] = useState(card?.condition ?? "mint");
-  const [language, setLanguage] = useState(card?.language ?? "en");
   const [grading, setGrading] = useState(card?.grading_company ?? "none");
   const [grade, setGrade] = useState(card?.grade ?? "");
   const [acquiredOn, setAcquiredOn] = useState(card?.acquired_on ?? "");
@@ -123,6 +123,11 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
   // fits, after "Counts for" or "Grading" changes), where it is or belongs.
   const layout = useBinderLayout();
   const owned = useOwnedCards();
+  // Until one is picked, the one it has, or for a new card the language of
+  // the card added just before it (a German pack logged card by card).
+  const [pickedLanguage, setPickedLanguage] = useState<string | null>(null);
+  const language =
+    pickedLanguage ?? (card ? card.language : justAdded(owned.data?.[0])?.language) ?? "en";
   const putInPocket = usePutInPocket();
   const putInBinder = usePutInBinder();
   const [chosen, setChosen] = useState<Placement | null>(null);
@@ -297,7 +302,7 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
           <Select value={finish} onValueChange={setFinish} items={finishItems} required />
         </Field>
         <Field label="Language">
-          <Select value={language} onValueChange={setLanguage} items={LANGUAGE_ITEMS} required />
+          <Select value={language} onValueChange={setPickedLanguage} items={LANGUAGE_ITEMS} required />
         </Field>
         <Field label="Grading">
           <Select value={grading} onValueChange={setGrading} items={GRADING_ITEMS} required />

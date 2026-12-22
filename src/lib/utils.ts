@@ -81,9 +81,9 @@ export function emptyToNull(value: string): string | null {
 }
 
 // Case- and accent-blind, so "flabebe" finds Flabébé and "nidoran" both
-// Nidorans.
+// Nidorans. The German ß counts as ss ("Furnifraß").
 export const fold = (text: string) =>
-  text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/ß/g, "ss");
 
 // "Kanto and Johto", "Kanto, Johto and Hoenn"; with "or": "Kanto or Johto".
 const LIST_FORMATS = {

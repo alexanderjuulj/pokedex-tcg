@@ -61,13 +61,14 @@ const SetSinglePage: React.FC = () => {
 
   const data = set.data;
   const names = new Map((pokedex.data ?? []).map((pokemon) => [pokemon.id, pokemon.name ?? ""]));
+  const pokemonById = new Map((pokedex.data ?? []).map((pokemon) => [pokemon.id, pokemon]));
   const query = fold(search.trim());
   const cards = (catalog.data ?? [])
     .filter((card) => !only || card.pokemon_id === only)
     .filter(
       (card) =>
         !query ||
-        matchesPokemon(card.pokemon_id!, names.get(card.pokemon_id) ?? "", query) ||
+        matchesPokemon(card.pokemon_id!, pokemonById.get(card.pokemon_id), query) ||
         fold(card.name ?? "").includes(query),
     )
     .sort(
@@ -142,7 +143,7 @@ const SetSinglePage: React.FC = () => {
           value={search}
           onValueChange={setSearch}
           label="Search the set"
-          placeholder="Name or number…"
+          placeholder="Name (also German) or number…"
         />
       )}
       {query && !cards.length && <EmptyState message={`Nothing here matches "${search.trim()}".`} />}

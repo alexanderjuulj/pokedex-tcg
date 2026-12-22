@@ -296,6 +296,7 @@ export type Database = {
           evolves_from_id: number | null;
           evolution_method: string | null;
           class: string | null;
+          name_de: string | null;
         };
         Insert: {
           id?: never;
@@ -310,6 +311,7 @@ export type Database = {
           evolves_from_id?: number | null;
           evolution_method?: string | null;
           class?: string | null;
+          name_de?: string | null;
         };
         Update: {
           id?: never;
@@ -324,6 +326,7 @@ export type Database = {
           evolves_from_id?: number | null;
           evolution_method?: string | null;
           class?: string | null;
+          name_de?: string | null;
         };
       };
       purchase_items: {
@@ -624,6 +627,7 @@ export type Database = {
         Row: {
           id: number | null;
           name: string | null;
+          name_de: string | null;
           generation: number | null;
           primary_type: string | null;
           secondary_type: string | null;

@@ -22,6 +22,7 @@ import {
   useGoneCards,
   useOrigins,
   useOwnedCards,
+  usePokedex,
   usePurchaseItems,
   useTableMutations,
   type Card,
@@ -50,6 +51,7 @@ const artworkOf = (cards: Card[]) => [...new Set(cards.map((card) => card.pokemo
 const CardsOverviewPage: React.FC = () => {
   const { data, isLoading, error } = useOwnedCards();
   const gone = useGoneCards();
+  const pokedex = usePokedex();
   const origins = useOrigins();
   const purchaseItems = usePurchaseItems();
   const [search, setSearch] = useState("");
@@ -188,6 +190,7 @@ const CardsOverviewPage: React.FC = () => {
   }
 
   const query = fold(search.trim());
+  const germanNames = new Map((pokedex.data ?? []).map((pokemon) => [pokemon.id, pokemon.name_de]));
   const matching = (list: Card[]) =>
     list.filter(
       (card) =>
@@ -196,6 +199,7 @@ const CardsOverviewPage: React.FC = () => {
           [
             card.name,
             card.pokemon_name,
+            germanNames.get(card.pokemon_id),
             card.set_name,
             card.series,
             card.location,

@@ -341,6 +341,10 @@ Then start the app again.
   don't say yet. Each one can tell its story (whose cards they were, where
   they've been), shown above its cards; rename or delete it from the ⋮
   next to it.
+- **German cards:** searching the Pokédex, a set or your cards also finds a
+  Pokémon by its German name ("Glurak" finds Charizard). When you add the
+  card, set its Language to German: the next cards you add start in the
+  same language.
 - **Sets** show how many of the Pokémon you still need are in each one, to
   help you pick which packs to open. Sort them by Most needed, and limit
   them to a period (the last 2 years, since 2020…): the oldest sets hold

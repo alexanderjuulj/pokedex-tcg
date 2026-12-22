@@ -120,7 +120,7 @@ const PokedexOverviewPage: React.FC = () => {
         ? all
         : collecting;
   const shown = base.filter(
-    (pokemon) => !query || matchesPokemon(pokemon.id!, pokemon.name ?? "", query),
+    (pokemon) => !query || matchesPokemon(pokemon.id!, pokemon, query),
   );
   const caught = shown.filter(isCaught);
   const missing = shown.filter((pokemon) => !isCaught(pokemon));
@@ -237,7 +237,7 @@ const PokedexOverviewPage: React.FC = () => {
           value={search}
           onValueChange={setSearch}
           label="Search the Pokédex"
-          placeholder="Name or number…"
+          placeholder="Name (also German) or number…"
         />
         {filterLabel && (
           <Flex direction="column" gap="2" align="start">

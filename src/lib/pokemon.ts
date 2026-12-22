@@ -20,11 +20,16 @@ export const formatDexNumber = (pokemonId: number) =>
   `#${String(pokemonId).padStart(3, "0")}`;
 
 // Searching Pokémon: a number matches from its start ("2" finds #2, #20–29,
-// #200–251), a name anywhere in it. The query is already folded.
-export function matchesPokemon(pokemonId: number, name: string, query: string) {
+// #200–251), a name anywhere in it, English or German ("Glurak"). The query is
+// already folded.
+export function matchesPokemon(
+  pokemonId: number,
+  names: { name: string | null; name_de: string | null } | undefined,
+  query: string,
+) {
   const number = query.replace(/^#0*/, "");
   if (/^\d+$/.test(number)) return String(pokemonId).startsWith(number);
-  return fold(name).includes(query);
+  return [names?.name, names?.name_de].some((name) => name && fold(name).includes(query));
 }
 
 export const formatHeight = (heightDm: number) =>
