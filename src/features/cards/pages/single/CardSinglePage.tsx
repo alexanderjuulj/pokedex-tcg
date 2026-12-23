@@ -176,22 +176,11 @@ const CardSinglePage: React.FC = () => {
           })),
         ...(data.binder_id ? [takeOut] : []),
       ];
-  // Only for a card in no binder (a check); putting it in one takes it out.
-  const portfolioItems = data.in_portfolio
-    ? [
-        {
-          label: "Remove from the portfolio",
-          onSelect: () => update.mutate({ id: data.id!, values: { in_portfolio: false } }),
-        },
-      ]
-    : data.binder_id
-      ? []
-      : [
-          {
-            label: "Add to the portfolio",
-            onSelect: () => update.mutate({ id: data.id!, values: { in_portfolio: true } }),
-          },
-        ];
+  const portfolioItem = {
+    label: data.in_portfolio ? "Remove from the portfolio" : "Add to the portfolio",
+    onSelect: () =>
+      update.mutate({ id: data.id!, values: { in_portfolio: !data.in_portfolio } }),
+  };
   return (
     <PageLayout>
       {/* hasBack: as a home-screen web app there is no browser back button. */}
@@ -206,7 +195,7 @@ const CardSinglePage: React.FC = () => {
             items={[
               ...pocketItems,
               ...binderItems,
-              ...portfolioItems,
+              portfolioItem,
               { label: "Sell or give away", onSelect: () => letGoDialog.edit(data) },
               deleteItem,
             ]}

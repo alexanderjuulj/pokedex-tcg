@@ -6,8 +6,8 @@ import { useOwnedCards, usePortfolioValueHistory } from "@/hooks/queries";
 import { CardGrid, CardsWorth } from "@/features/cards/components";
 import { PortfolioPicker } from "./components";
 
-// The cards worth something that don't belong in a binder, picked by hand,
-// the most valuable first.
+// The cards you track, picked by hand from the whole collection, the most
+// valuable first.
 const PortfolioPage: React.FC = () => {
   const { data, isLoading, error } = useOwnedCards();
   const history = usePortfolioValueHistory();
@@ -21,7 +21,7 @@ const PortfolioPage: React.FC = () => {
     <PageLayout>
       <PageHeader
         headline="Portfolio"
-        desc="Valuable cards you keep outside the binders"
+        desc="The cards you want to keep an eye on"
         type="card"
         onAdd={() => setPicking(true)}
       />
@@ -41,7 +41,7 @@ const PortfolioPage: React.FC = () => {
           <CardGrid cards={cards} showValue />
         </>
       ) : (
-        <EmptyState message="No cards here yet. Tap + to pick from the cards you keep outside the binders." />
+        <EmptyState message="No cards here yet. Tap + to pick the ones to track." />
       )}
       <Dialog open={picking} onOpenChange={setPicking} title="Add to the portfolio">
         <PortfolioPicker cards={data ?? []} />

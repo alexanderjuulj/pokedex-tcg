@@ -11,7 +11,6 @@ import { CardImage } from "@/features/cards/components";
 import styles from "./PortfolioPicker.module.scss";
 
 type PortfolioPickerProps = {
-  // The whole collection: the ones in no binder can be picked.
   cards: OwnedCard[];
 };
 
@@ -20,8 +19,7 @@ const PortfolioPicker: React.FC<PortfolioPickerProps> = ({ cards }) => {
   const { update } = useTableMutations("cards", CARD_INVALIDATES, { silent: true });
   const [search, setSearch] = useState("");
   const query = fold(search.trim());
-  const loose = cards.filter((card) => !card.binder_id);
-  const shown = loose
+  const shown = cards
     .filter(
       (card) =>
         !query ||
@@ -31,7 +29,7 @@ const PortfolioPicker: React.FC<PortfolioPickerProps> = ({ cards }) => {
     )
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
 
-  if (!loose.length) return <EmptyState message="Every card you have is in a binder." />;
+  if (!cards.length) return <EmptyState message="No cards yet." />;
 
   return (
     <Flex direction="column" gap="3">
@@ -42,7 +40,7 @@ const PortfolioPicker: React.FC<PortfolioPickerProps> = ({ cards }) => {
         placeholder="Card, Pokémon or set…"
       />
       {!shown.length && (
-        <EmptyState message={`No card outside the binders matches "${search.trim()}".`} />
+        <EmptyState message={`No card matches "${search.trim()}".`} />
       )}
       <ul className={styles.list}>
         {shown.map((card) => (

@@ -33,6 +33,7 @@ import {
 import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 import { useFormDialog } from "@/hooks/useFormDialog";
 import { useTabParam } from "@/hooks/useTabParam";
+import { formatValue } from "@/lib/money";
 import { cn, fold, formatDay } from "@/lib/utils";
 import { CardGrid } from "@/features/cards/components";
 import { ADDED_DAYS_LISTED } from "@/features/cards/constants";
@@ -164,12 +165,15 @@ const CardsOverviewPage: React.FC = () => {
   });
 
   const pokemonCount = new Set(cards.map((card) => card.pokemon_id)).size;
+  // Every card's, in a binder or not, whatever the filter.
+  const worth = cards.reduce((total, card) => total + (card.value ?? 0), 0);
   const header = (
     <PageHeader
       headline="Cards"
       desc={
         data
-          ? `${cards.length} ${cards.length === 1 ? "card" : "cards"} for ${pokemonCount} Pokémon`
+          ? `${cards.length} ${cards.length === 1 ? "card" : "cards"} for ${pokemonCount} Pokémon` +
+            (worth ? ` · worth about ${formatValue(worth)}` : "")
           : undefined
       }
       actions={

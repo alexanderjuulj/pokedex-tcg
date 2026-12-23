@@ -390,15 +390,14 @@ Then start the app again.
   can throw an old card's price off. When a price is wrong or missing, edit
   the card and type Your value: it counts instead. Graded cards always need
   yours.
-- **Sorting your cards:** Cards shows the newest first. Pick Highest value
+- **Sorting your cards:** Cards says what all of them are worth together,
+  and shows the newest first. Pick Highest value
   or Lowest value next to the search to line them all up by what they're
   worth, or only the ones a filter shows.
-- **Portfolio** is for the valuable cards that don't belong in a binder, a
-  special card in a top loader, say. Tap + and pick from the cards you keep
-  outside the binders, or use Add to the portfolio in a card's menu. It adds
-  up what they're worth, with a graph of its own. The app never moves a
-  portfolio card into a binder by itself; put it in one and it leaves the
-  portfolio.
+- **Portfolio** tracks the cards you pick, in a binder or not. Tap + and
+  choose from all your cards, or use Add to the portfolio in a card's menu.
+  It adds up what they're worth, with a graph of its own. Tracking a card
+  doesn't move it, and it still counts in its binder's value too.
 - **Something new to collect** can be added any time: Binders → Collect
   something new. More regions, or one binder for a type ("every Water
   Pokémon") or a class (the starters, the legendaries, the mythical
