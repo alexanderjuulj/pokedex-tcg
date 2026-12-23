@@ -33,9 +33,10 @@ const LetGoForm: React.FC<LetGoFormProps> = ({ card, onDone }) => {
   const [error, setError] = useState<string | null>(null);
 
   // Its pocket in a Pokédex binder, if it fills one: who takes it over, the
-  // oldest card of its Pokémon in no Pokédex binder (a trigger).
+  // oldest card of its Pokémon in no Pokédex binder and not in the
+  // portfolio (a trigger).
   const others = (usePokemonCards(card.pokemon_id!).data ?? [])
-    .filter((other) => other.id !== card.id && !inPokedexBinder(other))
+    .filter((other) => other.id !== card.id && !inPokedexBinder(other) && !other.in_portfolio)
     .sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
   const next = others[0];
   const slotHint =

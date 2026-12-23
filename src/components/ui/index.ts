@@ -37,6 +37,7 @@ export { default as Tabs } from "./Tabs/Tabs";
 export type { TabsItem } from "./Tabs/Tabs";
 export { default as Textarea } from "./Textarea/Textarea";
 export { default as TimeInput } from "./TimeInput/TimeInput";
+export { default as ValueChart } from "./ValueChart/ValueChart";
 export { default as Toaster } from "./Toaster/Toaster";
 
 export { default as Box } from "./Box";

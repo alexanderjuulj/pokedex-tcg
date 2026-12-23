@@ -6,6 +6,7 @@ import { PageHeader, PageLayout } from "@/components/layout";
 import { BINDER_INVALIDATES } from "@/constants/invalidates";
 import {
   useBinder,
+  useBinderValueHistory,
   useBinders,
   useOwnedCards,
   usePokedex,
@@ -19,12 +20,13 @@ import { useTabParam } from "@/hooks/useTabParam";
 import { toast } from "@/lib/toast";
 import { formatDate, todayIso } from "@/lib/utils";
 import { BinderDialog } from "@/features/binders/components";
+import { CardsWorth } from "@/features/cards/components";
 import { BINDER_KIND_LABELS } from "@/features/binders/constants";
 import { useBinderLayout } from "@/features/binders/hooks";
 import type { BinderLayout } from "@/features/binders/layout";
 import { binderRule } from "@/features/binders/rule";
 import type { BinderKind } from "@/features/binders/types";
-import { BinderPages, BinderValue, type Pocket } from "./components";
+import { BinderPages, type Pocket } from "./components";
 
 // A Pokédex binder: each Pokémon's pocket holds the card put in it (unless
 // it's kept outside the binder, in a top loader or a slab).
@@ -73,6 +75,7 @@ const BinderSinglePage: React.FC = () => {
   const id = Number(params.id);
   const binder = useBinder(id);
   const cards = useOwnedCards();
+  const history = useBinderValueHistory(id);
   const pokedex = usePokedex();
   const layout = useBinderLayout();
   const binderDialog = useFormDialog<Binder>();
@@ -202,7 +205,13 @@ const BinderSinglePage: React.FC = () => {
         onPageChange={(next) => setPageParam(String(next))}
         highlight={highlight}
       />
-      <BinderValue binder={data} />
+      <CardsWorth
+        name={data.name ?? "The binder"}
+        value={data.value ?? 0}
+        valued={data.valued_count ?? 0}
+        held={data.held_count ?? 0}
+        history={history.data}
+      />
       <AlertDialog title="Delete binder" {...deleteDialog.props} />
       <AlertDialog
         title="Finish this binder"

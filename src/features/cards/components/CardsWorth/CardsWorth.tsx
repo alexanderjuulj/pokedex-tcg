@@ -1,30 +1,32 @@
 import type React from "react";
-import { Flex, Text } from "@/components/ui";
-import { useBinderValueHistory, type Binder } from "@/hooks/queries";
+import { Flex, Text, ValueChart } from "@/components/ui";
 import { formatValue } from "@/lib/money";
 import { todayIso } from "@/lib/utils";
-import ValueChart from "../ValueChart/ValueChart";
-import styles from "./BinderValue.module.scss";
+import styles from "./CardsWorth.module.scss";
 
-type BinderValueProps = {
-  binder: Binder;
+type CardsWorthProps = {
+  // Whose cards they are: a binder's name, "The portfolio".
+  name: string;
+  // In cents, over the `valued` of its `held` cards that have a value.
+  value: number;
+  valued: number;
+  held: number;
+  // Day by day, oldest first; undefined until it's loaded.
+  history: { day: string | null; value: number | null }[] | undefined;
 };
 
-// What the binder's cards are worth, and how that has gone.
-const BinderValue: React.FC<BinderValueProps> = ({ binder }) => {
-  const history = useBinderValueHistory(binder.id!);
-  const held = binder.held_count ?? 0;
-  const valued = binder.valued_count ?? 0;
+// What a binder's or the portfolio's cards are worth, and how that has gone.
+const CardsWorth: React.FC<CardsWorthProps> = ({ name, value, valued, held, history }) => {
   if (!held) return null;
 
   // Up to yesterday as it was noted, and today as it stands: a card added
   // since the morning counts.
   const today = todayIso();
   const points = [
-    ...(history.data ?? [])
+    ...(history ?? [])
       .filter((row) => row.day! < today)
       .map((row) => ({ day: row.day!, value: row.value! })),
-    ...(valued ? [{ day: today, value: binder.value! }] : []),
+    ...(valued ? [{ day: today, value }] : []),
   ];
 
   return (
@@ -34,19 +36,19 @@ const BinderValue: React.FC<BinderValueProps> = ({ binder }) => {
           Worth about
         </Text>
         <Text size="6" weight="bold">
-          {valued ? formatValue(binder.value!) : "No prices yet"}
+          {valued ? formatValue(value) : "No prices yet"}
         </Text>
         <Text size="2" color="gray">
           {valued < held
-            ? `${valued} of its ${held} cards have a price. Open a card and edit it to add your own.`
-            : `All ${held} cards have a price.`}
+            ? `${valued} of its ${held} ${held === 1 ? "card has" : "cards have"} a price. Open a card and edit it to add your own.`
+            : held === 1 ? "Its card has a price." : `All ${held} cards have a price.`}
         </Text>
       </Flex>
       {points.length > 1 ? (
-        <ValueChart points={points} label={`What ${binder.name} has been worth`} />
+        <ValueChart points={points} label={`What ${name} has been worth`} />
       ) : (
         valued > 0 &&
-        history.isSuccess && (
+        history && (
           <Text size="2">The graph starts tomorrow, with a new point every day.</Text>
         )
       )}
@@ -58,4 +60,4 @@ const BinderValue: React.FC<BinderValueProps> = ({ binder }) => {
   );
 };
 
-export default BinderValue;
+export default CardsWorth;

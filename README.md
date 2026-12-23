@@ -390,6 +390,12 @@ Then start the app again.
   can throw an old card's price off. When a price is wrong or missing, edit
   the card and type Your value: it counts instead. Graded cards always need
   yours.
+- **Portfolio** is for the valuable cards that don't belong in a binder, a
+  special card in a top loader, say. Tap + and pick from the cards you keep
+  outside the binders, or use Add to the portfolio in a card's menu. It adds
+  up what they're worth, with a graph of its own. The app never moves a
+  portfolio card into a binder by itself; put it in one and it leaves the
+  portfolio.
 - **Something new to collect** can be added any time: Binders → Collect
   something new. More regions, or one binder for a type ("every Water
   Pokémon") or a class (the starters, the legendaries, the mythical

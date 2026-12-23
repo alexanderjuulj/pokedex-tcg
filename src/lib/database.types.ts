@@ -178,6 +178,7 @@ export type Database = {
           updated_at: string;
           origin_id: number | null;
           own_value: number | null;
+          in_portfolio: boolean;
         };
         Insert: {
           id?: never;
@@ -207,6 +208,7 @@ export type Database = {
           updated_at?: string;
           origin_id?: number | null;
           own_value?: number | null;
+          in_portfolio?: boolean;
         };
         Update: {
           id?: never;
@@ -236,6 +238,7 @@ export type Database = {
           updated_at?: string;
           origin_id?: number | null;
           own_value?: number | null;
+          in_portfolio?: boolean;
         };
       };
       catalog_card_pokemon: {
@@ -370,6 +373,20 @@ export type Database = {
           evolution_method?: string | null;
           class?: string | null;
           name_de?: string | null;
+        };
+      };
+      portfolio_daily_values: {
+        Row: {
+          day: string;
+          value: number;
+        };
+        Insert: {
+          day?: never;
+          value: number;
+        };
+        Update: {
+          day?: never;
+          value?: number;
         };
       };
       purchase_items: {
@@ -539,6 +556,7 @@ export type Database = {
           binder_id: number | null;
           binder_pocket: number | null;
           kept_outside: boolean | null;
+          in_portfolio: boolean | null;
           purchase_item_id: number | null;
           purchase_id: number | null;
           origin_id: number | null;
@@ -597,6 +615,7 @@ export type Database = {
           binder_id: number | null;
           binder_pocket: number | null;
           kept_outside: boolean | null;
+          in_portfolio: boolean | null;
           purchase_item_id: number | null;
           purchase_id: number | null;
           origin_id: number | null;
@@ -647,6 +666,7 @@ export type Database = {
           binder_id: number | null;
           binder_pocket: number | null;
           kept_outside: boolean | null;
+          in_portfolio: boolean | null;
           purchase_item_id: number | null;
           purchase_id: number | null;
           origin_id: number | null;
@@ -712,6 +732,12 @@ export type Database = {
           evolution_method: string | null;
           class: string | null;
           card_count: number | null;
+        };
+      };
+      portfolio_value_history: {
+        Row: {
+          day: string | null;
+          value: number | null;
         };
       };
       purchase_item_overview: {

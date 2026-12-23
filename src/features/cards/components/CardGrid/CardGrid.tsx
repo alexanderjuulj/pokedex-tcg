@@ -2,6 +2,7 @@ import type React from "react";
 import { Link } from "react-router";
 import { Star } from "lucide-react";
 import type { OwnedCard } from "@/hooks/queries";
+import { formatValue } from "@/lib/money";
 import { formatCardNumber } from "@/lib/pokemon";
 import { cn } from "@/lib/utils";
 import { inPokedexBinder } from "@/features/binders/layout";
@@ -16,9 +17,16 @@ type CardGridProps = {
   showPokemon?: boolean;
   // On a Pokémon's page: the star on the card in its slot.
   showFeatured?: boolean;
+  // In the portfolio: what each is worth.
+  showValue?: boolean;
 };
 
-const CardGrid: React.FC<CardGridProps> = ({ cards, showPokemon = false, showFeatured = false }) => (
+const CardGrid: React.FC<CardGridProps> = ({
+  cards,
+  showPokemon = false,
+  showFeatured = false,
+  showValue = false,
+}) => (
   <div className={styles.grid}>
     {cards.map((card) => (
       <Link
@@ -52,6 +60,11 @@ const CardGrid: React.FC<CardGridProps> = ({ cards, showPokemon = false, showFea
         <span className={styles.item_set}>
           {card.set_name ?? "Entered by hand"} · {formatCardNumber(card.number, card.set_card_count)}
         </span>
+        {showValue && (
+          <span className={styles.item_name}>
+            {card.value === null ? "No price yet" : formatValue(card.value)}
+          </span>
+        )}
       </Link>
     ))}
   </div>

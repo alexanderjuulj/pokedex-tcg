@@ -197,6 +197,14 @@ export function useBinderValueHistory(binderId: number) {
   });
 }
 
+// The portfolio's, the same way.
+export function usePortfolioValueHistory() {
+  return useQuery({
+    queryKey: ["portfolio_value_history"],
+    queryFn: () => api.list("portfolio_value_history", { order: ["day"] }),
+  });
+}
+
 // Every purchase, newest first. A family's purchases stay few enough to fetch
 // whole, like their lines.
 export function usePurchases() {
@@ -282,6 +290,7 @@ const TABLE_LABELS: Record<TableName, string> = {
   card_sets: "Set",
   card_prices: "Price",
   binder_daily_values: "Binder value",
+  portfolio_daily_values: "Portfolio value",
   catalog_cards: "Catalogue card",
   catalog_card_pokemon: "Catalogue link",
   purchases: "Purchase",

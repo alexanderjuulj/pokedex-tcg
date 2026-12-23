@@ -3,8 +3,8 @@ import type { DatabaseSync } from "node:sqlite";
 // What the cards are worth: Cardmarket's prices, from TCGdex (the card
 // catalogue's source, free and without a key). The API keeps them fresh by
 // itself, so there's no timer to set up on the server: every night it asks
-// again for each card in the collection, then notes what each binder is
-// worth that day. A card added since gets its price within minutes. The app
+// again for each card in the collection, then notes what each binder and
+// the portfolio are worth that day. A card added since gets its price within minutes. The app
 // only ever reads the database.
 
 const API = "https://api.tcgdex.net/v2/en";
@@ -96,6 +96,10 @@ export async function pullPrices(db: DatabaseSync, { all = false } = {}) {
     db.prepare(
       `insert or ignore into binder_daily_values (binder_id, day, value)
        select id, ?, value from binder_overview where valued_count > 0`,
+    ).run(today);
+    db.prepare(
+      `insert or ignore into portfolio_daily_values (day, value)
+       select ?, sum(value) from owned_cards where in_portfolio = 1 having count(value) > 0`,
     ).run(today);
   }
 }
