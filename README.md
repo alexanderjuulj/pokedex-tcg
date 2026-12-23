@@ -390,6 +390,9 @@ Then start the app again.
   can throw an old card's price off. When a price is wrong or missing, edit
   the card and type Your value: it counts instead. Graded cards always need
   yours.
+- **Sorting your cards:** Cards shows the newest first. Pick Highest value
+  or Lowest value next to the search to line them all up by what they're
+  worth, or only the ones a filter shows.
 - **Portfolio** is for the valuable cards that don't belong in a binder, a
   special card in a top loader, say. Tap + and pick from the cards you keep
   outside the binders, or use Add to the portfolio in a card's menu. It adds

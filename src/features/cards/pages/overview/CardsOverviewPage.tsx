@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   AlertDialog,
+  Box,
   Button,
   Drawer,
   DropdownMenu,
@@ -12,6 +13,7 @@ import {
   Flex,
   Grid,
   SearchInput,
+  Select,
   Spinner,
   Tabs,
   Text,
@@ -42,11 +44,27 @@ import { CameFromDialog, OriginDialog, type CameFromDefaults } from "./component
 import styles from "./CardsOverview.module.scss";
 
 const TABS = ["collection", "gone"];
+const SORT_ITEMS = [
+  { value: "newest", label: "Newest" },
+  { value: "highest", label: "Highest value" },
+  { value: "lowest", label: "Lowest value" },
+];
+const SORTS = SORT_ITEMS.map((item) => item.value);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const cardCount = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 // Three Pokémon of a group of cards, to recognise it by: its newest cards'.
 const artworkOf = (cards: Card[]) => [...new Set(cards.map((card) => card.pokemon_id!))].slice(0, 3);
+
+// By what they're worth; the ones without a price last either way. The sort is
+// stable, so ties stay newest first.
+const byValue = (cards: Card[], direction: "highest" | "lowest") =>
+  [...cards].sort((a, b) => {
+    if (a.value === null || b.value === null) {
+      return Number(a.value === null) - Number(b.value === null);
+    }
+    return direction === "highest" ? b.value - a.value : a.value - b.value;
+  });
 
 const CardsOverviewPage: React.FC = () => {
   const { data, isLoading, error } = useOwnedCards();
@@ -56,6 +74,7 @@ const CardsOverviewPage: React.FC = () => {
   const purchaseItems = usePurchaseItems();
   const [search, setSearch] = useState("");
   const [tab, setTab] = useTabParam(TABS);
+  const [sort, setSort] = useTabParam(SORTS, "newest", "sort");
   const [params, setParams] = useSearchParams();
   const [filtering, setFiltering] = useState(false);
   const cameFromDialog = useFormDialog<Card[], CameFromDefaults>();
@@ -211,7 +230,14 @@ const CardsOverviewPage: React.FC = () => {
     );
   const results = (list: Card[], empty: string) => {
     const shown = matching(list);
-    if (shown.length) return <CardGrid cards={shown} showPokemon />;
+    if (shown.length) {
+      // The gone ones keep their order, the latest gone first.
+      return list === cards && (sort === "highest" || sort === "lowest") ? (
+        <CardGrid cards={byValue(shown, sort)} showPokemon showValue />
+      ) : (
+        <CardGrid cards={shown} showPokemon />
+      );
+    }
     return (
       <EmptyState
         message={query ? `No card matches "${search.trim()}".` : filterLabel ? "No card here." : empty}
@@ -322,12 +348,21 @@ const CardsOverviewPage: React.FC = () => {
     <PageLayout>
       {header}
       <Flex direction="column" gap="4">
-        <SearchInput
-          value={search}
-          onValueChange={setSearch}
-          label="Search cards"
-          placeholder="Card, Pokémon, set or binder…"
-        />
+        <Flex direction={{ initial: "column", sm: "row" }} gap="2">
+          <Box flexGrow="1" minWidth="0">
+            <SearchInput
+              value={search}
+              onValueChange={setSearch}
+              label="Search cards"
+              placeholder="Card, Pokémon, set or binder…"
+            />
+          </Box>
+          {tab === "collection" && (
+            <Box width={{ initial: "100%", sm: "11rem" }}>
+              <Select value={sort} onValueChange={setSort} items={SORT_ITEMS} required />
+            </Box>
+          )}
+        </Flex>
         {filterLabel && (
           <Flex direction="column" gap="2" align="start">
             <Flex gap="2" align="center" maxWidth="100%">
