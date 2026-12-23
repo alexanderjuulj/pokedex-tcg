@@ -27,6 +27,7 @@ import {
   type CatalogCard,
   type OwnedCard,
 } from "@/hooks/queries";
+import { parsePrice, priceInput, VALUE_CURRENCY } from "@/lib/money";
 import { formatCardNumber, formatDexNumber } from "@/lib/pokemon";
 import { emptyToNull } from "@/lib/utils";
 import {
@@ -116,6 +117,7 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
   const [grade, setGrade] = useState(card?.grade ?? "");
   const [acquiredOn, setAcquiredOn] = useState(card?.acquired_on ?? "");
   const [location, setLocation] = useState(card?.location ?? "");
+  const [ownValue, setOwnValue] = useState(priceInput(card?.own_value ?? null, VALUE_CURRENCY));
   const [notes, setNotes] = useState(card?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
 
@@ -179,6 +181,11 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    const value = parsePrice(ownValue);
+    if (ownValue.trim() && value === null) {
+      setError("Your value should be an amount, like 12.50.");
+      return;
+    }
     const graded = grading !== "none";
     const values = {
       pokemon_id: Number(pokemonId),
@@ -192,6 +199,7 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
       // Where it's kept outside the binders.
       location: placement === "none" ? emptyToNull(location) : null,
       notes: emptyToNull(notes),
+      own_value: value,
       purchase_item_id: fromPurchase ? Number(purchaseItem) : null,
       // A new origin is made after the save, by its name (set_card_origin).
       origin_id: fromPurchase || origin === "none" || origin === NEW_ORIGIN ? null : Number(origin),
@@ -358,6 +366,25 @@ const CardForm: React.FC<CardFormProps> = ({ card, pokemonId: initialPokemonId, 
       )}
       {(!printed || printed.hasFirstEdition) && (
         <Checkbox label="1st edition" checked={firstEdition} onCheckedChange={setFirstEdition} />
+      )}
+      {/* Adding stays quick: a price comes by itself, unless the catalogue
+          doesn't know the card or it's graded. */}
+      {(card || !printed || grading !== "none") && (
+        <Flex direction="column" gap="2">
+          <Field label="Your value (€)">
+            <Input
+              inputMode="decimal"
+              value={ownValue}
+              onChange={(e) => setOwnValue(e.target.value)}
+              placeholder={
+                card?.market_value ? priceInput(card.market_value, VALUE_CURRENCY) : "12.50"
+              }
+            />
+          </Field>
+          <Text size="2" color="gray">
+            Only if the market price is wrong or missing: it counts instead.
+          </Text>
+        </Flex>
       )}
       <Field label="Its story">
         <Textarea

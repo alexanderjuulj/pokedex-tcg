@@ -12,6 +12,7 @@ export const VIEWS: readonly ViewName[] = [
   "set_overview",
   "set_pokedex_counts",
   "binder_overview",
+  "binder_value_history",
   "pokedex_pockets",
   "purchase_overview",
   "purchase_item_overview",

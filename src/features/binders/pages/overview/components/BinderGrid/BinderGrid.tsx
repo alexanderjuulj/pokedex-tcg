@@ -2,6 +2,7 @@ import type React from "react";
 import { Link } from "react-router";
 import { BookOpen } from "lucide-react";
 import type { Binder } from "@/hooks/queries";
+import { formatValue } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import { BINDER_KIND_LABELS } from "@/features/binders/constants";
 import { useBinderLayout } from "@/features/binders/hooks";
@@ -33,6 +34,9 @@ const BinderGrid: React.FC<BinderGridProps> = ({ binders }) => {
             <span className={styles.binder_name}>{binder.name}</span>
             <span className={styles.binder_kind}>{BINDER_KIND_LABELS[kind]}</span>
             <span className={styles.binder_detail}>{detail}</span>
+            {binder.valued_count! > 0 && (
+              <span className={styles.binder_detail}>{`Worth about ${formatValue(binder.value!)}`}</span>
+            )}
           </Link>
         );
       })}

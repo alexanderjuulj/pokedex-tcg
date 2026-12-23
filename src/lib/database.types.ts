@@ -12,6 +12,23 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      binder_daily_values: {
+        Row: {
+          binder_id: number;
+          day: string;
+          value: number;
+        };
+        Insert: {
+          binder_id?: never;
+          day?: never;
+          value: number;
+        };
+        Update: {
+          binder_id?: never;
+          day?: never;
+          value?: number;
+        };
+      };
       binders: {
         Row: {
           id: number;
@@ -60,6 +77,29 @@ export type Database = {
           pokemon_class?: string | null;
           region_pages?: boolean;
           pokedex_name?: string | null;
+        };
+      };
+      card_prices: {
+        Row: {
+          catalog_card_id: number;
+          price: number | null;
+          reverse_price: number | null;
+          priced_on: string | null;
+          checked_on: string;
+        };
+        Insert: {
+          catalog_card_id?: never;
+          price?: number | null;
+          reverse_price?: number | null;
+          priced_on?: string | null;
+          checked_on: string;
+        };
+        Update: {
+          catalog_card_id?: never;
+          price?: number | null;
+          reverse_price?: number | null;
+          priced_on?: string | null;
+          checked_on?: string;
         };
       };
       card_sets: {
@@ -137,6 +177,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           origin_id: number | null;
+          own_value: number | null;
         };
         Insert: {
           id?: never;
@@ -165,6 +206,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           origin_id?: number | null;
+          own_value?: number | null;
         };
         Update: {
           id?: never;
@@ -193,6 +235,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           origin_id?: number | null;
+          own_value?: number | null;
         };
       };
       catalog_card_pokemon: {
@@ -438,6 +481,9 @@ export type Database = {
           card_count: number | null;
           caught_count: number | null;
           pokemon_count: number | null;
+          value: number | null;
+          valued_count: number | null;
+          held_count: number | null;
         };
       };
       binder_pokedex: {
@@ -450,6 +496,13 @@ export type Database = {
         Row: {
           binder_id: number | null;
           pokemon_id: number | null;
+        };
+      };
+      binder_value_history: {
+        Row: {
+          binder_id: number | null;
+          day: string | null;
+          value: number | null;
         };
       };
       card_details: {
@@ -494,8 +547,20 @@ export type Database = {
           gone_how: string | null;
           gone_to: string | null;
           sold_for: number | null;
+          own_value: number | null;
+          market_value: number | null;
+          value: number | null;
+          priced_on: string | null;
           created_at: string | null;
           updated_at: string | null;
+        };
+      };
+      card_values: {
+        Row: {
+          id: number | null;
+          binder_id: number | null;
+          market_value: number | null;
+          value: number | null;
         };
       };
       gone_cards: {
@@ -540,6 +605,10 @@ export type Database = {
           gone_how: string | null;
           gone_to: string | null;
           sold_for: number | null;
+          own_value: number | null;
+          market_value: number | null;
+          value: number | null;
+          priced_on: string | null;
           created_at: string | null;
           updated_at: string | null;
         };
@@ -586,6 +655,10 @@ export type Database = {
           gone_how: string | null;
           gone_to: string | null;
           sold_for: number | null;
+          own_value: number | null;
+          market_value: number | null;
+          value: number | null;
+          priced_on: string | null;
           created_at: string | null;
           updated_at: string | null;
         };

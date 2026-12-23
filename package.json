@@ -24,6 +24,7 @@
     "db:types": "tsx --disable-warning=ExperimentalWarning db/cli.ts types",
     "auth:login": "tsx --disable-warning=ExperimentalWarning db/cli.ts login",
     "catalog:pull": "tsx --disable-warning=ExperimentalWarning db/cli.ts catalog",
+    "prices:pull": "tsx --disable-warning=ExperimentalWarning db/cli.ts prices",
     "pokemon:art": "node scripts/pull-artwork.mjs"
   },
   "dependencies": {

@@ -7,6 +7,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { APP_NAME, BACKUP_DIR, DB_PATH, ROOT_DIR } from "../server/config";
 import { openDb, transaction } from "../server/db";
 import { hashPassword } from "../server/password";
+import { pullPrices } from "../server/prices";
 import { pullCatalog } from "./catalog";
 import { generateTypes } from "./genTypes";
 
@@ -21,6 +22,8 @@ const USAGE = `Usage: tsx db/cli.ts <command>
   backup             copy the database to data/backups/
   catalog            pull the TCGdex card catalogue and its images (only
                      what's missing; needs internet)
+  prices             fetch every card's price from TCGdex now (the API does it
+                     every night by itself)
   types              regenerate src/lib/database.types.ts only
   login [env-file]   set the app's login: writes AUTH_* into env-file, or
                      prints the lines to paste into the server's .env`;
@@ -275,6 +278,12 @@ try {
     case "catalog":
       await pullCatalog();
       break;
+    case "prices": {
+      const db = openDb();
+      await pullPrices(db, { all: true });
+      db.close();
+      break;
+    }
     case "types": {
       const db = openDb();
       writeTypes(db);

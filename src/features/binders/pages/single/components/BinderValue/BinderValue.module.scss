@@ -1,0 +1,9 @@
+.value {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border: var(--bw-primary) solid var(--border-clr-primary);
+  border-radius: var(--br-sm);
+  background: var(--bg-item-primary);
+}

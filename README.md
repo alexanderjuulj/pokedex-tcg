@@ -382,6 +382,14 @@ Then start the app again.
   - **Currency:** amounts are in euros. To use another (dollars, pounds,
     kroner…), open Spending, tap ⋮ and pick it under Currency. It changes
     how the amounts are shown, not what they are: nothing is converted.
+- **What the cards are worth:** a binder shows what its cards are worth,
+  with a graph that gets a new point every day, and a card's page shows its
+  own value. The app fetches the prices itself, every night: Cardmarket's
+  30-day averages, in euros. They're a guide. They don't know a card's
+  condition or language, so worn cards count for too much, and an odd sale
+  can throw an old card's price off. When a price is wrong or missing, edit
+  the card and type Your value: it counts instead. Graded cards always need
+  yours.
 - **Something new to collect** can be added any time: Binders → Collect
   something new. More regions, or one binder for a type ("every Water
   Pokémon") or a class (the starters, the legendaries, the mythical
@@ -450,6 +458,10 @@ keeps 30 days of copies.
 - **Cards, sets and scans:** [TCGdex](https://tcgdex.dev), with
   [pokemontcg.io](https://pokemontcg.io)'s open data for the scans, logos
   and symbols TCGdex lacks. Downloaded once by `pnpm catalog:pull`.
+- **Prices:** Cardmarket's, through [TCGdex](https://tcgdex.dev). The one
+  thing the running app fetches: the API asks for the cards in the
+  collection every night, and for a new card within minutes
+  (`server/prices.ts`). `pnpm prices:pull` does it now.
 - **The Pokémon:** names and types from
   [Bulbapedia](https://bulbapedia.bulbagarden.net)'s National Pokédex list;
   category, height, weight, Pokédex entries and evolutions from

@@ -7,6 +7,12 @@ import { CURRENCIES } from "@/constants/currencies";
 // How the currency is written; English for one this app doesn't list.
 const localeOf = (currency: string) => CURRENCIES[currency]?.locale ?? "en";
 
+// Cardmarket's prices are in euros, so what cards are worth is too, whatever
+// the collection's currency (nothing is converted).
+export const VALUE_CURRENCY = "EUR";
+
+export const formatValue = (cents: number) => formatPrice(cents, VALUE_CURRENCY);
+
 // "€39.95", or "€450" for a whole amount.
 export function formatPrice(hundredths: number, currency: string): string {
   const whole = hundredths % 100 === 0;

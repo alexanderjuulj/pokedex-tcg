@@ -188,6 +188,15 @@ export function useBinder(id: number) {
   });
 }
 
+// A binder's value day by day, oldest first (server/prices.ts notes it).
+export function useBinderValueHistory(binderId: number) {
+  return useQuery({
+    queryKey: ["binder_value_history", { binderId }],
+    queryFn: () =>
+      api.list("binder_value_history", { where: { binder_id: binderId }, order: ["day"] }),
+  });
+}
+
 // Every purchase, newest first. A family's purchases stay few enough to fetch
 // whole, like their lines.
 export function usePurchases() {
@@ -271,6 +280,8 @@ const TABLE_LABELS: Record<TableName, string> = {
   binders: "Binder",
   pokemon: "Pokémon",
   card_sets: "Set",
+  card_prices: "Price",
+  binder_daily_values: "Binder value",
   catalog_cards: "Catalogue card",
   catalog_card_pokemon: "Catalogue link",
   purchases: "Purchase",

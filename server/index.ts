@@ -4,7 +4,8 @@ import { auth, isLoginConfigured, requireLogin } from "./auth";
 import { API_PORT } from "./config";
 import { onError } from "./errors";
 import { images, setImages } from "./images";
-import { api } from "./routes";
+import { keepPricesFresh } from "./prices";
+import { api, db } from "./routes";
 import { rpc } from "./rpc";
 
 const app = new Hono();
@@ -30,4 +31,5 @@ app.onError(onError);
 // production), which proxies /api here.
 serve({ fetch: app.fetch, hostname: "127.0.0.1", port: API_PORT }, (info) => {
   console.log(`API listening on http://127.0.0.1:${info.port}`);
+  keepPricesFresh(db);
 });

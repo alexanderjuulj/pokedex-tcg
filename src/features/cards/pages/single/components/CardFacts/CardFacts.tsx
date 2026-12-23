@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Badge, Flex, Text } from "@/components/ui";
 import type { Card, PurchaseItem } from "@/hooks/queries";
 import { useCurrency } from "@/hooks/useCurrency";
+import { formatValue } from "@/lib/money";
 import { formatCardNumber } from "@/lib/pokemon";
 import { formatDate } from "@/lib/utils";
 import { BinderPlaceLink } from "@/features/binders/components";
@@ -22,6 +23,19 @@ type CardFactsProps = {
   // The purchase line it was pulled from, if it says.
   pulledFrom: PurchaseItem | null;
 };
+
+// "€8.15 · Cardmarket's 30-day average, 22 Dec". Your own value goes first,
+// with the market's beside it.
+function valueText(card: Card) {
+  const market =
+    card.market_value !== null &&
+    `Cardmarket's 30-day average${card.own_value === null ? "" : ` is ${formatValue(card.market_value)}`}, ${formatDate(card.priced_on)}`;
+  if (card.own_value !== null) {
+    return [formatValue(card.own_value), "your value", market].filter(Boolean).join(" · ");
+  }
+  if (card.market_value !== null) return `${formatValue(card.market_value)} · ${market}`;
+  return card.grading_company ? "No price for graded cards: edit it to add yours" : "No price yet";
+}
 
 const CardFacts: React.FC<CardFactsProps> = ({ card, place, pulledFrom }) => {
   const money = useCurrency();
@@ -46,6 +60,7 @@ const CardFacts: React.FC<CardFactsProps> = ({ card, place, pulledFrom }) => {
     ["Language", LANGUAGE_LABELS[card.language as CardLanguage]],
     ["Grade", gradeLabel(card) ?? "Not graded"],
     ["Got it", card.acquired_on ? formatDate(card.acquired_on) : "—"],
+    ...(card.gone_on ? [] : [["Value", valueText(card)] as [string, string]]),
     // A gone card is kept nowhere: the badge above says where it went.
     ...(card.gone_on
       ? []

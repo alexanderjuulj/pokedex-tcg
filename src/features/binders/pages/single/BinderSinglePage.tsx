@@ -24,7 +24,7 @@ import { useBinderLayout } from "@/features/binders/hooks";
 import type { BinderLayout } from "@/features/binders/layout";
 import { binderRule } from "@/features/binders/rule";
 import type { BinderKind } from "@/features/binders/types";
-import { BinderPages, type Pocket } from "./components";
+import { BinderPages, BinderValue, type Pocket } from "./components";
 
 // A Pokédex binder: each Pokémon's pocket holds the card put in it (unless
 // it's kept outside the binder, in a top loader or a slab).
@@ -202,6 +202,7 @@ const BinderSinglePage: React.FC = () => {
         onPageChange={(next) => setPageParam(String(next))}
         highlight={highlight}
       />
+      <BinderValue binder={data} />
       <AlertDialog title="Delete binder" {...deleteDialog.props} />
       <AlertDialog
         title="Finish this binder"
