@@ -143,7 +143,7 @@ const SetSinglePage: React.FC = () => {
           value={search}
           onValueChange={setSearch}
           label="Search the set"
-          placeholder="Name (also German) or number…"
+          placeholder="Name or number…"
         />
       )}
       {query && !cards.length && <EmptyState message={`Nothing here matches "${search.trim()}".`} />}

@@ -237,7 +237,7 @@ const PokedexOverviewPage: React.FC = () => {
           value={search}
           onValueChange={setSearch}
           label="Search the Pokédex"
-          placeholder="Name (also German) or number…"
+          placeholder="Name or number…"
         />
         {filterLabel && (
           <Flex direction="column" gap="2" align="start">
