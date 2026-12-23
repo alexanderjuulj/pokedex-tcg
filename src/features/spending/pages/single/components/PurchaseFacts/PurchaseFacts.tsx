@@ -1,20 +1,24 @@
 import type React from "react";
 import { Flex, Text } from "@/components/ui";
-import type { Purchase, PurchaseItem } from "@/hooks/queries";
+import type { Card, Purchase, PurchaseItem } from "@/hooks/queries";
 import { useCurrency } from "@/hooks/useCurrency";
 import { formatDay } from "@/lib/utils";
-import { costPerPack, costPerPokemon } from "@/features/spending/spending";
+import { formatResult, formatValue, VALUE_CURRENCY } from "@/lib/money";
+import { costPerPack, costPerPokemon, resultOf, returnsByItem } from "@/features/spending/spending";
 import styles from "../../PurchaseSingle.module.scss";
 
 type PurchaseFactsProps = {
   purchase: Purchase;
   items: PurchaseItem[];
+  // The cards pulled from it, the ones since let go too;
+  // undefined when they failed to load.
+  cards: Card[] | undefined;
   // The Pokédex the Pokémon you need are counted for, when there's more than
   // one: "Kanto & Johto".
   pokedexLabel?: string | null;
 };
 
-const PurchaseFacts: React.FC<PurchaseFactsProps> = ({ purchase, items, pokedexLabel }) => {
+const PurchaseFacts: React.FC<PurchaseFactsProps> = ({ purchase, items, cards, pokedexLabel }) => {
   const money = useCurrency();
   const perPack = costPerPack(items);
   const packs = purchase.pack_count ?? 0;
@@ -34,6 +38,9 @@ const PurchaseFacts: React.FC<PurchaseFactsProps> = ({ purchase, items, pokedexL
         ],
       ]
     : [];
+  // Against the lines with cards logged; values are in euros only.
+  const result =
+    cards && money.code === VALUE_CURRENCY ? resultOf(items, returnsByItem(cards)) : null;
   const facts: [string, string][] = [
     ["Bought", formatDay(purchase.bought_on!)],
     ["Where", purchase.shop ?? "—"],
@@ -45,6 +52,9 @@ const PurchaseFacts: React.FC<PurchaseFactsProps> = ({ purchase, items, pokedexL
       perPack === null ? "None" : `${packs}, ${money.format(perPack)} each`,
     ],
     ...pokemon,
+    ...(result
+      ? [["Cards worth", `${formatValue(result.back)} (${formatResult(result.result)})`] as [string, string]]
+      : []),
   ];
 
   return (

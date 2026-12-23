@@ -379,6 +379,13 @@ Then start the app again.
     Pokémon you need (the ones of your regions, that go in the binder):
     in all, per set (which packs pay off) and per purchase. Packs with no
     cards logged yet are left out until you open them.
+  - **Profit or loss:** On your packs sets what the cards you pulled are
+    worth now, and what the ones you sold brought in, against what those
+    packs cost, shipping too. Packs with no cards logged yet are left out.
+    Your whole collection counts every card, also the ones that cost you
+    nothing here (an old collection, gifts), against everything you spent.
+    By set and each purchase show it too. It needs the currency in euros,
+    as the card values are.
   - **Currency:** amounts are in euros. To use another (dollars, pounds,
     kroner…), open Spending, tap ⋮ and pick it under Currency. It changes
     how the amounts are shown, not what they are: nothing is converted.

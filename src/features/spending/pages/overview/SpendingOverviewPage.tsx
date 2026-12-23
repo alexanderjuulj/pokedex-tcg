@@ -3,15 +3,21 @@ import { useState } from "react";
 import { DropdownMenu, EmptyState, Spinner, Tabs } from "@/components/ui";
 import { PageHeader, PageLayout } from "@/components/layout";
 import { CURRENCIES } from "@/constants/currencies";
-import { useGoneCards, usePurchaseItems, usePurchases, type Purchase } from "@/hooks/queries";
+import {
+  useGoneCards,
+  useOwnedCards,
+  usePurchaseItems,
+  usePurchases,
+  type Purchase,
+} from "@/hooks/queries";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useFormDialog } from "@/hooks/useFormDialog";
 import { useTabParam } from "@/hooks/useTabParam";
 import { PokedexSelect } from "@/features/pokedex/components";
 import { CurrencyDialog, PurchaseDialog } from "@/features/spending/components";
 import { usePokedexSpending } from "@/features/spending/hooks";
-import { spendingBySet } from "@/features/spending/spending";
-import { PurchaseList, SetSpending, SpendingStats } from "./components";
+import { returnsByItem, spendingBySet } from "@/features/spending/spending";
+import { ProfitStats, PurchaseList, SetSpending, SpendingStats } from "./components";
 
 const TABS = ["purchases", "sets"];
 
@@ -20,6 +26,8 @@ const SpendingOverviewPage: React.FC = () => {
   const items = usePurchaseItems();
   // The cards sold: what they brought back.
   const gone = useGoneCards();
+  // And what the rest are worth now.
+  const owned = useOwnedCards();
   const money = useCurrency();
   // The Pokémon you need are the chosen Pokédex's: a child's Kanto & Johto
   // apart from the master binder beside it.
@@ -29,10 +37,17 @@ const SpendingOverviewPage: React.FC = () => {
   const [tab, setTab] = useTabParam(TABS);
 
   const isLoading =
-    purchases.isLoading || items.isLoading || money.isLoading || gone.isLoading || spending.isLoading;
-  const error = purchases.error ?? items.error ?? gone.error ?? spending.error;
+    purchases.isLoading ||
+    items.isLoading ||
+    money.isLoading ||
+    gone.isLoading ||
+    owned.isLoading ||
+    spending.isLoading;
+  const error = purchases.error ?? items.error ?? gone.error ?? owned.error ?? spending.error;
   const list = (purchases.data ?? []).map(spending.purchase);
   const lines = (items.data ?? []).map(spending.item);
+  const cards = [...(owned.data ?? []), ...(gone.data ?? [])];
+  const returns = returnsByItem(cards);
 
   return (
     <PageLayout>
@@ -71,6 +86,7 @@ const SpendingOverviewPage: React.FC = () => {
             items={lines}
             sold={(gone.data ?? []).filter((card) => card.gone_how === "sold")}
           />
+          <ProfitStats purchases={list} items={lines} cards={cards} />
           <Tabs
             value={tab}
             onValueChange={setTab}
@@ -84,8 +100,8 @@ const SpendingOverviewPage: React.FC = () => {
               {
                 value: "sets",
                 label: "By set",
-                count: spendingBySet(lines).length,
-                content: <SetSpending items={lines} />,
+                count: spendingBySet(lines, returns).length,
+                content: <SetSpending items={lines} returns={returns} />,
               },
             ]}
           />

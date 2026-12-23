@@ -1,4 +1,4 @@
-import type { OwnedCard, Purchase, PurchaseItem } from "@/hooks/queries";
+import type { Card, OwnedCard, Purchase, PurchaseItem } from "@/hooks/queries";
 import { daysBetween, formatDate, formatList, todayIso } from "@/lib/utils";
 import { PRODUCT_NAMES, PULLED_FROM_DAYS } from "./constants";
 import type { PurchaseProduct } from "./types";
@@ -61,6 +61,30 @@ export function costPerPokemon(
 export const unopenedCost = (items: PurchaseItem[]) =>
   sum(items.filter((item) => !item.card_count), (item) => item.cost);
 
+// What a card gives back: what it's worth, or once it's gone, what it sold
+// for (nothing for one given away or traded).
+export const cardReturn = (card: Card) => (card.gone_on ? card.sold_for : card.value) ?? 0;
+
+// What the cards pulled from each purchase line give back, by the line's id.
+export function returnsByItem(cards: Card[]): Map<number, number> {
+  const returns = new Map<number, number>();
+  for (const card of cards) {
+    const id = card.purchase_item_id;
+    if (id !== null) returns.set(id, (returns.get(id) ?? 0) + cardReturn(card));
+  }
+  return returns;
+}
+
+// The opened lines' cost against what their cards give back. Null until a
+// card is logged.
+export function resultOf(items: PurchaseItem[], returns: Map<number, number>) {
+  const lines = opened(items);
+  if (!lines.length) return null;
+  const cost = sum(lines, (item) => item.cost);
+  const back = sum(lines, (item) => returns.get(item.id!) ?? 0);
+  return { cost, back, result: back - cost };
+}
+
 // The Spending page's totals. "This year" is the calendar year of today.
 export function spendingTotals(purchases: Purchase[], items: PurchaseItem[]) {
   const year = todayIso().slice(0, 4);
@@ -94,10 +118,15 @@ export type SetSpending = {
   // The goal's Pokémon its cards caught, and what each cost.
   goalPokemon: number;
   perGoalPokemon: number | null;
+  // What its cards give back, against what they cost.
+  result: ReturnType<typeof resultOf>;
 };
 
 // What each set has cost, with the shipping, the most first.
-export function spendingBySet(items: PurchaseItem[]): SetSpending[] {
+export function spendingBySet(
+  items: PurchaseItem[],
+  returns: Map<number, number>,
+): SetSpending[] {
   const bySet = new Map<number | null, PurchaseItem[]>();
   for (const item of items) {
     bySet.set(item.card_set_id, [...(bySet.get(item.card_set_id) ?? []), item]);
@@ -113,6 +142,7 @@ export function spendingBySet(items: PurchaseItem[]): SetSpending[] {
       cards: sum(lines, (line) => line.card_count),
       goalPokemon: sum(lines, (line) => line.goal_count),
       perGoalPokemon: costPerPokemon(lines, "goal_count"),
+      result: resultOf(lines, returns),
     }))
     .sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name));
 }

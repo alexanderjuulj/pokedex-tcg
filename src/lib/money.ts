@@ -24,6 +24,9 @@ export function formatPrice(hundredths: number, currency: string): string {
   });
 }
 
+// What came of it, with its sign: "+€12.50", "-€192.64".
+export const formatResult = (cents: number) => `${cents > 0 ? "+" : ""}${formatValue(cents)}`;
+
 // "€", "$", "kr.": for field labels.
 export function currencySymbol(currency: string): string {
   return (

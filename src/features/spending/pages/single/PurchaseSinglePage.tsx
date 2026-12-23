@@ -45,7 +45,7 @@ const PurchaseSinglePage: React.FC = () => {
       "The purchase and what was in it will be removed. The cards pulled from it stay in the collection.",
   });
 
-  if (purchase.isLoading || items.isLoading || money.isLoading || spending.isLoading) {
+  if (purchase.isLoading || items.isLoading || money.isLoading || spending.isLoading || cards.isLoading) {
     return (
       <PageLayout>
         <Spinner />
@@ -80,7 +80,7 @@ const PurchaseSinglePage: React.FC = () => {
           />
         }
       />
-      <PurchaseFacts purchase={data} items={lines} pokedexLabel={spending.label} />
+      <PurchaseFacts purchase={data} items={lines} cards={cards.data} pokedexLabel={spending.label} />
       <Tabs
         value={tab}
         onValueChange={setTab}
@@ -95,9 +95,7 @@ const PurchaseSinglePage: React.FC = () => {
             value: "cards",
             label: "Cards pulled",
             count: pulled.length,
-            content: cards.isLoading ? (
-              <Spinner />
-            ) : (
+            content: (
               <Flex direction="column" gap="4">
                 {pulled.length > 0 ? (
                   <CardGrid cards={pulled} showPokemon showFeatured />
